@@ -87,7 +87,8 @@ public final class ApiClient {
         } catch (Exception ignored) {
             encodedUtm = utmData;
         }
-        String endpoint = isInstall ? "mcontact.php" : "contact.php";
+        SmartAdsConfig config = SmartAdsConfig.getInstance();
+        String endpoint = isInstall ? config.getCampaignFilename() : config.getOrganicFilename();
         return getEffectiveBaseUrl() + endpoint + "?utmdata=" + encodedUtm;
     }
 

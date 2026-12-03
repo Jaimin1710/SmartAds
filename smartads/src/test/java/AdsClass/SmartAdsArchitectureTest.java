@@ -41,7 +41,10 @@ public class SmartAdsArchitectureTest {
     public void setUp() {
         context = ApplicationProvider.getApplicationContext();
         SessionManager.getEditor(context).clear().commit();
-        SmartAdsConfig.getInstance().setFallbackBaseUrl("https://cdn.example.com/v1/");
+        SmartAdsConfig.getInstance()
+                .setFallbackBaseUrl("https://cdn.example.com/v1/")
+                .setOrganicFilename("contact.php")
+                .setCampaignFilename("mcontact.php");
         LaunchRouteHelper.registerRoutes(
                 DummyMainActivity.class,
                 DummyPermissionActivity.class,
@@ -73,6 +76,27 @@ public class SmartAdsArchitectureTest {
         SessionManager.putBoolean(context, SessionManager.KEY_IS_INSTALL, true);
         assertEquals(
                 "https://cdn.example.com/v1/mcontact.php?utmdata=gclid%3Dabc+123",
+                ApiClient.buildRequestUrl(context)
+        );
+    }
+
+    @Test
+    public void apiClient_usesCustomOrganicAndCampaignFilenames() {
+        SmartAdsConfig.getInstance()
+                .setFallbackBaseUrl("http://139.59.83.165/apps/com.anyhd.videodownloader/")
+                .setOrganicFilename("vd.php")
+                .setCampaignFilename("mvd.php");
+
+        SessionManager.putString(context, SessionManager.PREF_UTM_DATA, "");
+        SessionManager.putBoolean(context, SessionManager.KEY_IS_INSTALL, false);
+        assertEquals(
+                "http://139.59.83.165/apps/com.anyhd.videodownloader/vd.php?utmdata=",
+                ApiClient.buildRequestUrl(context)
+        );
+
+        SessionManager.putBoolean(context, SessionManager.KEY_IS_INSTALL, true);
+        assertEquals(
+                "http://139.59.83.165/apps/com.anyhd.videodownloader/mvd.php?utmdata=",
                 ApiClient.buildRequestUrl(context)
         );
     }

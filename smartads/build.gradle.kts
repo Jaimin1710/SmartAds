@@ -46,17 +46,17 @@ android {
     }
 }
 
-group = "com.github.SmartAds"
-version = "1.0.0"
+group = "com.github.Jaimin1710"
+version = "1.0.1"
 
 afterEvaluate {
     publishing {
         publications {
             register<MavenPublication>("release") {
                 from(components["release"])
-                groupId = "com.github.SmartAds"
+                groupId = "com.github.Jaimin1710"
                 artifactId = "smartads"
-                version = "1.0.0"
+                version = "1.0.1"
             }
         }
     }

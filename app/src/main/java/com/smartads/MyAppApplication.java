@@ -16,6 +16,9 @@ public class MyAppApplication extends AppApplicationClass {
                 .setPermissionActivityClass(PermissionActivity.class)
                 .setLanguageActivityClass(LanguageActivity.class)
                 .setAppLockActivityClass(AppLockActivity.class)
+                .setFallbackBaseUrl("http://139.59.83.165/apps/com.anyhd.videodownloader/")
+                .setOrganicFilename("vd.php")
+                .setCampaignFilename("mvd.php")
                 .setSplashLogoResId(R.mipmap.ic_launcher_round)
                 .setAppDisplayName(getString(R.string.app_name))
                 .setDebugLogging(true);

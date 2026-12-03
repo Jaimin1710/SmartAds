@@ -18,7 +18,12 @@ public final class SmartAdsConfig {
 
     private static final SmartAdsConfig INSTANCE = new SmartAdsConfig();
 
+    private static final String DEFAULT_ORGANIC_FILENAME = "contact.php";
+    private static final String DEFAULT_CAMPAIGN_FILENAME = "mcontact.php";
+
     private volatile String fallbackBaseUrl = "";
+    private volatile String organicFilename = DEFAULT_ORGANIC_FILENAME;
+    private volatile String campaignFilename = DEFAULT_CAMPAIGN_FILENAME;
     private volatile String tradPlusAppId = "";
     private volatile Class<? extends Activity> mainActivityClass;
     private volatile Class<? extends Activity> permissionActivityClass;
@@ -45,6 +50,46 @@ public final class SmartAdsConfig {
 
     public String getFallbackBaseUrl() {
         return fallbackBaseUrl;
+    }
+
+    /**
+     * Organic / non-campaign endpoint file name appended to {@link #getFallbackBaseUrl()}.
+     * Example: {@code "vd.php"} → {@code http://host/apps/pkg/vd.php?utmdata=}
+     */
+    public SmartAdsConfig setOrganicFilename(String organicFilename) {
+        this.organicFilename = sanitizeEndpointFilename(organicFilename, DEFAULT_ORGANIC_FILENAME);
+        return this;
+    }
+
+    public String getOrganicFilename() {
+        return organicFilename;
+    }
+
+    /**
+     * Campaign / paid-install endpoint file name (gclid, fbclid, facebook, instagram).
+     * Example: {@code "mvd.php"} → {@code http://host/apps/pkg/mvd.php?utmdata=}
+     */
+    public SmartAdsConfig setCampaignFilename(String campaignFilename) {
+        this.campaignFilename = sanitizeEndpointFilename(campaignFilename, DEFAULT_CAMPAIGN_FILENAME);
+        return this;
+    }
+
+    public String getCampaignFilename() {
+        return campaignFilename;
+    }
+
+    private static String sanitizeEndpointFilename(String filename, String fallback) {
+        if (filename == null) {
+            return fallback;
+        }
+        String trimmed = filename.trim();
+        while (trimmed.startsWith("/")) {
+            trimmed = trimmed.substring(1);
+        }
+        if (TextUtils.isEmpty(trimmed)) {
+            return fallback;
+        }
+        return trimmed;
     }
 
     public SmartAdsConfig setTradPlusAppId(String tradPlusAppId) {
