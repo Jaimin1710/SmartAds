@@ -1,6 +1,7 @@
 package AdsClass;
 
 import android.os.Bundle;
+import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.RadioGroup;
 
@@ -8,15 +9,14 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.google.android.material.button.MaterialButton;
 import com.smartads.sdk.R;
 
 import Helpers.AdUtils;
 import Helpers.UninstallShortcutHelper;
 
 /**
- * Feedback screen: reason radios, big native, interstitial on each action.
- * Confirm uninstall → system ACTION_DELETE (fallback app details).
+ * Feedback screen (ContactsNewDesign copy): issue box graphic, reasons with radio on right,
+ * Cancel | Uninstall side-by-side, big native at bottom.
  */
 public class UninstallFeedbackActivity extends AppCompatActivity {
 
@@ -32,12 +32,13 @@ public class UninstallFeedbackActivity extends AppCompatActivity {
         UninstallAdManager.preloadUninstallAds(this);
 
         RadioGroup reasons = findViewById(R.id.rg_uninstall_reasons);
-        if (reasons.getCheckedRadioButtonId() == -1 && reasons.getChildCount() > 0) {
-            reasons.check(reasons.getChildAt(0).getId());
+        if (reasons.getCheckedRadioButtonId() == -1) {
+            reasons.check(R.id.rb_reason_1);
         }
 
-        MaterialButton btnCancel = findViewById(R.id.btn_cancel_uninstall);
-        MaterialButton btnConfirm = findViewById(R.id.btn_confirm_uninstall);
+        View btnCancel = findViewById(R.id.btn_cancel_uninstall);
+        View btnConfirm = findViewById(R.id.btn_confirm_uninstall);
+        View btnBack = findViewById(R.id.iv_uninstall_back);
 
         btnCancel.setOnClickListener(v ->
                 runInterstitialThen(() -> UninstallRetentionActivity.goMain(this)));
@@ -47,6 +48,10 @@ public class UninstallFeedbackActivity extends AppCompatActivity {
                     UninstallShortcutHelper.launchSystemUninstall(this);
                     finish();
                 }));
+
+        View.OnClickListener backToMain = v ->
+                runInterstitialThen(() -> UninstallRetentionActivity.goMain(this));
+        btnBack.setOnClickListener(backToMain);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override

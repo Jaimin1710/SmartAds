@@ -2,70 +2,150 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/sa_dialog_bg"
-    android:orientation="vertical"
-    android:padding="20dp">
+    android:background="#FFFFFF"
+    android:orientation="vertical">
 
-    <TextView
+    <ImageView
+        android:id="@+id/iv_uninstall_back"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="4dp"
+        android:layout_marginTop="4dp"
+        android:contentDescription="@string/sa_close"
+        android:padding="12dp"
+        android:src="@drawable/ic_uninstall_back" />
+
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/sa_uninstall_feedback_title"
-        android:textColor="@color/sa_ad_headline"
-        android:textSize="22sp"
-        android:textStyle="bold" />
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
 
-    <RadioGroup
-        android:id="@+id/rg_uninstall_reasons"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp">
-
-        <RadioButton
-            android:id="@+id/rb_reason_1"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/sa_uninstall_reason_1" />
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp">
 
-        <RadioButton
-            android:id="@+id/rb_reason_2"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/sa_uninstall_reason_2" />
+            <ImageView
+                android:layout_width="110dp"
+                android:layout_height="110dp"
+                android:layout_marginTop="8dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_uninstall_issue_box" />
 
-        <RadioButton
-            android:id="@+id/rb_reason_3"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/sa_uninstall_reason_3" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center"
+                android:text="@string/sa_uninstall_feedback_title"
+                android:textColor="#212121"
+                android:textSize="20sp"
+                android:textStyle="bold" />
 
-        <RadioButton
-            android:id="@+id/rb_reason_4"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/sa_uninstall_reason_4" />
-    </RadioGroup>
+            <!-- layoutDirection=rtl → text left, radio circle right -->
+            <RadioGroup
+                android:id="@+id/rg_uninstall_reasons"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:orientation="vertical">
+
+                <RadioButton
+                    android:id="@+id/rb_reason_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:buttonTint="#9E9E9E"
+                    android:layoutDirection="rtl"
+                    android:paddingStart="8dp"
+                    android:text="@string/sa_uninstall_reason_1"
+                    android:textAlignment="viewStart"
+                    android:textColor="#212121"
+                    android:textSize="15sp" />
+
+                <RadioButton
+                    android:id="@+id/rb_reason_2"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:buttonTint="#9E9E9E"
+                    android:layoutDirection="rtl"
+                    android:paddingStart="8dp"
+                    android:text="@string/sa_uninstall_reason_2"
+                    android:textAlignment="viewStart"
+                    android:textColor="#212121"
+                    android:textSize="15sp" />
+
+                <RadioButton
+                    android:id="@+id/rb_reason_3"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:buttonTint="#9E9E9E"
+                    android:layoutDirection="rtl"
+                    android:paddingStart="8dp"
+                    android:text="@string/sa_uninstall_reason_3"
+                    android:textAlignment="viewStart"
+                    android:textColor="#212121"
+                    android:textSize="15sp" />
+
+                <RadioButton
+                    android:id="@+id/rb_reason_4"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:buttonTint="#9E9E9E"
+                    android:layoutDirection="rtl"
+                    android:paddingStart="8dp"
+                    android:text="@string/sa_uninstall_reason_4"
+                    android:textAlignment="viewStart"
+                    android:textColor="#212121"
+                    android:textSize="15sp" />
+            </RadioGroup>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="12dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btn_cancel_uninstall"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_uninstall_btn_grey"
+                    android:gravity="center"
+                    android:text="@string/sa_uninstall_cancel"
+                    android:textColor="#616161"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btn_confirm_uninstall"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_uninstall_btn_green"
+                    android:gravity="center"
+                    android:text="@string/sa_uninstall_confirm"
+                    android:textColor="#FFFFFF"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
 
     <FrameLayout
         android:id="@+id/fl_uninstall_feedback_native"
         android:tag="uninstall"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="12dp"
-        android:layout_weight="1"
-        android:minHeight="140dp" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btn_cancel_uninstall"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="@string/sa_uninstall_cancel" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btn_confirm_uninstall"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="@string/sa_uninstall_confirm" />
+        android:minHeight="180dp"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="8dp" />
 </LinearLayout>

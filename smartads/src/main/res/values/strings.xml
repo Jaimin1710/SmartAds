@@ -10,17 +10,17 @@
     <string name="sa_sponsored">Sponsored</string>
     <string name="sa_close">Close</string>
 
-    <!-- Uninstall shortcut + flow -->
+    <!-- Uninstall shortcut + flow (match ContactsNewDesign screens) -->
     <string name="sa_shortcut_uninstall">Uninstall</string>
     <string name="sa_uninstall_preparing">Preparing uninstall…</string>
-    <string name="sa_uninstall_retention_title">Thinking of leaving?</string>
-    <string name="sa_uninstall_retention_message">You can keep the app and try again. Or continue uninstalling.</string>
+    <string name="sa_uninstall_retention_title">Over 90% of users found managing contacts easier with this app</string>
+    <string name="sa_uninstall_retention_message">Don\'t lose your organized contacts — keep them backed up and accessible anytime.</string>
     <string name="sa_uninstall_try_again">Try Again</string>
     <string name="sa_uninstall_still">Still want to uninstall</string>
-    <string name="sa_uninstall_feedback_title">Why are you uninstalling?</string>
-    <string name="sa_uninstall_reason_1">Too many ads</string>
-    <string name="sa_uninstall_reason_2">App is slow / crashes</string>
-    <string name="sa_uninstall_reason_3">Missing features</string>
+    <string name="sa_uninstall_feedback_title">Issues encountered during usage</string>
+    <string name="sa_uninstall_reason_1">Feature does not working</string>
+    <string name="sa_uninstall_reason_2">Too many ads</string>
+    <string name="sa_uninstall_reason_3">I don\'t need it</string>
     <string name="sa_uninstall_reason_4">Other</string>
     <string name="sa_uninstall_cancel">Cancel</string>
     <string name="sa_uninstall_confirm">Uninstall</string>

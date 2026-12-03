@@ -3,20 +3,20 @@ package AdsClass;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.FrameLayout;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.google.android.material.button.MaterialButton;
 import com.smartads.sdk.R;
 
 import Helpers.AdUtils;
 
 /**
- * Retention screen: big native + interstitial on each action.
- * Try Again / back → host Main. Still uninstall → feedback.
+ * Retention screen (ContactsNewDesign copy): title/subtitle, Try Again (green),
+ * Still want to uninstall (grey), big native at bottom. Back / Try Again → Main.
  */
 public class UninstallRetentionActivity extends AppCompatActivity {
 
@@ -31,8 +31,9 @@ public class UninstallRetentionActivity extends AppCompatActivity {
         UninstallAdManager.showUninstallBigNative(this, nativeContainer, null);
         UninstallAdManager.preloadUninstallAds(this);
 
-        MaterialButton btnTryAgain = findViewById(R.id.btn_try_again);
-        MaterialButton btnStill = findViewById(R.id.btn_still_uninstall);
+        View btnTryAgain = findViewById(R.id.btn_try_again);
+        View btnStill = findViewById(R.id.btn_still_uninstall);
+        View btnBack = findViewById(R.id.iv_uninstall_back);
 
         btnTryAgain.setOnClickListener(v ->
                 runInterstitialThen(() -> goMain(UninstallRetentionActivity.this)));
@@ -42,6 +43,10 @@ public class UninstallRetentionActivity extends AppCompatActivity {
                     startActivity(new Intent(this, UninstallFeedbackActivity.class));
                     finish();
                 }));
+
+        View.OnClickListener backToMain = v ->
+                runInterstitialThen(() -> goMain(UninstallRetentionActivity.this));
+        btnBack.setOnClickListener(backToMain);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override

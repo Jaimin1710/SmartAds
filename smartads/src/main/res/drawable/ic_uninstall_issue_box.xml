@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Yellow package + pink warning triangle (feedback hero) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <!-- Box body -->
+    <path
+        android:fillColor="#F6C344"
+        android:pathData="M28,42h64v48c0,4.4 -3.6,8 -8,8H36c-4.4,0 -8,-3.6 -8,-8V42z" />
+    <!-- Box top flap -->
+    <path
+        android:fillColor="#E8B02E"
+        android:pathData="M28,42l14,-16h36l14,16H28z" />
+    <!-- Tape / center seam -->
+    <path
+        android:fillColor="#D49A1F"
+        android:pathData="M56,26h8v72h-8z" />
+    <!-- Up arrow on box -->
+    <path
+        android:fillColor="#8D6E3A"
+        android:pathData="M60,52l12,14h-8v16h-8V66h-8z" />
+    <!-- Pink warning triangle -->
+    <path
+        android:fillColor="#E91E8C"
+        android:pathData="M86,78l22,38H64z" />
+    <!-- Exclamation -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M95,90h4v14h-4z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M95,108h4v4h-4z" />
+</vector>
