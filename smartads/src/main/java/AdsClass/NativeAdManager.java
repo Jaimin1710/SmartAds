@@ -1,0 +1,660 @@
+package AdsClass;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.core.view.ViewCompat;
+
+import com.bumptech.glide.Glide;
+import com.facebook.shimmer.ShimmerFrameLayout;
+import com.google.android.gms.ads.AdListener;
+import com.google.android.gms.ads.AdLoader;
+import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.AdSize;
+import com.google.android.gms.ads.LoadAdError;
+import com.google.android.gms.ads.nativead.MediaView;
+import com.google.android.gms.ads.nativead.NativeAd;
+import com.google.android.gms.ads.nativead.NativeAdView;
+import com.smartads.sdk.R;
+import com.tradplus.ads.base.bean.TPAdError;
+import com.tradplus.ads.base.bean.TPAdInfo;
+import com.tradplus.ads.base.bean.TPBaseAd;
+import com.tradplus.ads.open.nativead.NativeAdListener;
+import com.tradplus.ads.open.nativead.TPNative;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import Helpers.AdUtils;
+import Helpers.SessionManager;
+import Models.AffiliateAdModel;
+
+/**
+ * Displays Big Native, Card Native, and Small/Inline Native ads across AdMob (1), AdX (2),
+ * TradPlus Facebook TPNative (3), Custom Affiliate Native (4), and Adaptive/MREC Banner fallback (5/6),
+ * with screen-tag unit resolution, Shimmer placeholders, server colors, and custom Glide image mode.
+ */
+public final class NativeAdManager {
+
+    public interface OnAdLoadStatusListener {
+        void onAdLoaded();
+        void onAdFailed();
+    }
+
+    private static int affiliateRotationIndex = 0;
+    private static int customNativeImageIndex = 0;
+
+    private NativeAdManager() {
+    }
+
+    public static void showBigNativeAd(Activity activity, FrameLayout container) {
+        showBigNativeAd(activity, container, null);
+    }
+
+    public static void showBigNativeAd(
+            Activity activity,
+            FrameLayout container,
+            OnAdLoadStatusListener listener
+    ) {
+        showNativeInternal(activity, container, true, false, false, null, listener);
+    }
+
+    public static void showCardNativeAd(
+            Activity activity,
+            FrameLayout container,
+            OnAdLoadStatusListener listener
+    ) {
+        showNativeInternal(activity, container, true, true, false, null, listener);
+    }
+
+    public static void showSmallNativeAd(
+            Activity activity,
+            FrameLayout container,
+            OnAdLoadStatusListener listener
+    ) {
+        showNativeInternal(activity, container, false, false, false, null, listener);
+    }
+
+    public static void showSmallNativeAd(Activity activity, FrameLayout container) {
+        showSmallNativeAd(activity, container, null);
+    }
+
+    static void showNativeWithCustomChain(
+            Activity activity,
+            FrameLayout container,
+            boolean isBig,
+            boolean isPostCallPlacement,
+            List<Integer> customChain,
+            OnAdLoadStatusListener listener
+    ) {
+        showNativeInternal(activity, container, isBig, false, isPostCallPlacement, customChain, listener);
+    }
+
+    private static void showNativeInternal(
+            Activity activity,
+            FrameLayout container,
+            boolean isBig,
+            boolean useCardLayout,
+            boolean isPostCallPlacement,
+            List<Integer> overrideChain,
+            OnAdLoadStatusListener listener
+    ) {
+        if (!AdUtils.isActivityValid(activity) || container == null) {
+            if (listener != null) {
+                listener.onAdFailed();
+            }
+            return;
+        }
+
+        String screenTag = container.getTag() != null ? String.valueOf(container.getTag()).trim() : "";
+        boolean enabledByScreenFlag = isBig
+                ? SessionManager.isScreenBigNativeEnabled(activity, screenTag)
+                : SessionManager.isScreenSmallNativeEnabled(activity, screenTag);
+
+        if (!enabledByScreenFlag || !AdUtils.isNetworkAvailable(activity)) {
+            container.setVisibility(View.GONE);
+            if (listener != null) {
+                listener.onAdFailed();
+            }
+            return;
+        }
+
+        container.setVisibility(View.VISIBLE);
+        container.removeAllViews();
+
+        int layoutRes = useCardLayout
+                ? R.layout.put_card_nativead
+                : (isBig ? R.layout.put_big_nativead : R.layout.put_small_nativead);
+        View root = LayoutInflater.from(activity).inflate(layoutRes, container, false);
+        container.addView(root);
+
+        ShimmerFrameLayout shimmer = root.findViewById(R.id.shimmer_view_container);
+        NativeAdView nativeAdView = root.findViewById(R.id.native_ad_view);
+        FrameLayout tpContainer = root.findViewById(R.id.tp_native_container);
+        ViewGroup affiliateContainer = root.findViewById(R.id.affiliate_ad_container);
+
+        if (shimmer != null) {
+            shimmer.setVisibility(View.VISIBLE);
+            shimmer.startShimmer();
+        }
+
+        // Consume preloaded Big Native immediately if enabled and available (skip when overrideChain targets e.g. postcall/uninstall)
+        if (isBig && overrideChain == null && !isPostCallPlacement) {
+            boolean allowPreload = SessionManager.getBoolean(activity, SessionManager.KEY_NEED_PRELOAD_NTV, true)
+                    || SessionManager.getBoolean(activity, SessionManager.KEY_PRELOAD_BIG_NTV, true);
+            if (allowPreload) {
+                NativeAd preloaded = ParallelPriorityPreloadNativeManager.getInstance(activity)
+                        .consumeReadyPreloadNativeAd();
+                if (preloaded != null) {
+                    bindGoogleNativeAd(activity, preloaded, nativeAdView, shimmer, true);
+                    if (listener != null) {
+                        listener.onAdLoaded();
+                    }
+                    return;
+                }
+            }
+        }
+
+        List<Integer> chain = overrideChain != null && !overrideChain.isEmpty()
+                ? overrideChain
+                : InterstitialAdManager.buildPriorityChain(
+                activity,
+                isBig ? SessionManager.KEY_BIG_NATIVE_PRIORITY : SessionManager.KEY_SMALL_NATIVE_PRIORITY,
+                isBig ? SessionManager.KEY_BIG_NATIVE_FAIL_PRIORITY : SessionManager.KEY_SMALL_NATIVE_FAIL_PRIORITY,
+                new int[]{1, 2, 3, 4}
+        );
+
+        tryNextNativeProvider(
+                activity,
+                container,
+                shimmer,
+                nativeAdView,
+                tpContainer,
+                affiliateContainer,
+                screenTag,
+                isBig,
+                isPostCallPlacement,
+                chain,
+                0,
+                listener
+        );
+    }
+
+    private static void tryNextNativeProvider(
+            Activity activity,
+            FrameLayout outerContainer,
+            ShimmerFrameLayout shimmer,
+            NativeAdView nativeAdView,
+            FrameLayout tpContainer,
+            ViewGroup affiliateContainer,
+            String screenTag,
+            boolean isBig,
+            boolean isPostCallPlacement,
+            List<Integer> chain,
+            int index,
+            OnAdLoadStatusListener listener
+    ) {
+        if (!AdUtils.isActivityValid(activity) || index >= chain.size()) {
+            BannerAdManager.stopShimmer(shimmer);
+            outerContainer.setVisibility(View.GONE);
+            if (listener != null) {
+                listener.onAdFailed();
+            }
+            return;
+        }
+
+        int code = chain.get(index);
+        if (code == 1 || code == 2) {
+            String unitId = resolveNativeUnitId(activity, code == 1, isBig, isPostCallPlacement, screenTag);
+            if (!SessionManager.isValidUnitId(unitId)) {
+                tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
+                        affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, listener);
+                return;
+            }
+            loadGoogleNativeAd(activity, unitId, code == 2,
+                    ad -> {
+                        if (!AdUtils.isActivityValid(activity)) {
+                            ad.destroy();
+                            return;
+                        }
+                        bindGoogleNativeAd(activity, ad, nativeAdView, shimmer, isBig);
+                        if (listener != null) {
+                            listener.onAdLoaded();
+                        }
+                    },
+                    () -> tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
+                            affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, listener));
+        } else if (code == 3) {
+            String fbUnitId = resolveFacebookNativeUnitId(activity, isBig, isPostCallPlacement, screenTag);
+            if (!SessionManager.isValidUnitId(fbUnitId)) {
+                tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
+                        affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, listener);
+                return;
+            }
+            loadTradPlusNativeAd(activity, fbUnitId, tpContainer, shimmer, isBig,
+                    () -> {
+                        if (listener != null) {
+                            listener.onAdLoaded();
+                        }
+                    },
+                    () -> tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
+                            affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, listener));
+        } else if (code == 4) {
+            if (bindAffiliateNative(activity, affiliateContainer, shimmer, isBig)) {
+                if (listener != null) {
+                    listener.onAdLoaded();
+                }
+            } else {
+                tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
+                        affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, listener);
+            }
+        } else if (isBig && (code == 5 || code == 6)) {
+            // Adaptive (5) or Medium Rectangle (6) banner fallback inside Big Native slot
+            AdSize size = (code == 6) ? AdSize.MEDIUM_RECTANGLE : null;
+            boolean useAdaptive = (code == 5);
+            BannerAdManager.stopShimmer(shimmer);
+            if (tpContainer != null) {
+                tpContainer.setVisibility(View.VISIBLE);
+                BannerAdManager.showBannerAd(activity, tpContainer, size, useAdaptive,
+                        new BannerAdManager.OnBannerLoadListener() {
+                            @Override
+                            public void onAdLoaded() {
+                                if (listener != null) {
+                                    listener.onAdLoaded();
+                                }
+                            }
+
+                            @Override
+                            public void onAdFailed() {
+                                tpContainer.setVisibility(View.GONE);
+                                tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView,
+                                        tpContainer, affiliateContainer, screenTag, true,
+                                        isPostCallPlacement, chain, index + 1, listener);
+                            }
+                        });
+            } else {
+                tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
+                        affiliateContainer, screenTag, true, isPostCallPlacement, chain, index + 1, listener);
+            }
+        } else {
+            tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
+                    affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, listener);
+        }
+    }
+
+    private static String resolveNativeUnitId(
+            Context context,
+            boolean isAdMob,
+            boolean isBig,
+            boolean isPostCall,
+            String screenTag
+    ) {
+        if (isPostCall) {
+            String key = isAdMob
+                    ? SessionManager.KEY_POSTCALL_ADMOB_BIGNATIVE
+                    : SessionManager.KEY_POSTCALL_ADX_BIGNATIVE;
+            return SessionManager.resolveAdUnitForTag(context, key, screenTag);
+        }
+        if (isBig) {
+            String bigTagPrefix = isAdMob ? "admobbignative" : "adxbignative";
+            String fromBigTag = SessionManager.resolveAdUnitForTag(context, bigTagPrefix, screenTag);
+            if (SessionManager.isValidUnitId(fromBigTag)) {
+                return fromBigTag;
+            }
+            String baseKey = isAdMob ? SessionManager.KEY_ADMOB_NATIVE : SessionManager.KEY_ADX_NATIVE;
+            return SessionManager.resolveAdUnitForTag(context, baseKey, screenTag);
+        } else {
+            String baseKey = isAdMob ? SessionManager.KEY_ADMOB_SMALL_NATIVE : SessionManager.KEY_ADX_SMALL_NATIVE;
+            return SessionManager.resolveAdUnitForTag(context, baseKey, screenTag);
+        }
+    }
+
+    private static String resolveFacebookNativeUnitId(
+            Context context,
+            boolean isBig,
+            boolean isPostCall,
+            String screenTag
+    ) {
+        if (isPostCall) {
+            return SessionManager.resolveAdUnitForTag(context, SessionManager.KEY_POSTCALL_FB_BIGNATIVE, screenTag);
+        }
+        if (isBig) {
+            String fromBigTag = SessionManager.resolveAdUnitForTag(context, "fbbignative", screenTag);
+            if (SessionManager.isValidUnitId(fromBigTag)) {
+                return fromBigTag;
+            }
+            return SessionManager.resolveAdUnitForTag(context, SessionManager.KEY_FB_NATIVE, screenTag);
+        }
+        return SessionManager.resolveAdUnitForTag(context, SessionManager.KEY_FB_SMALL_NATIVE, screenTag);
+    }
+
+    private interface GoogleNativeSuccess {
+        void onLoaded(NativeAd ad);
+    }
+
+    private static void loadGoogleNativeAd(
+            Context context,
+            String unitId,
+            boolean attachAdxAnalytics,
+            GoogleNativeSuccess onSuccess,
+            Runnable onFailure
+    ) {
+        final Context appContext = context.getApplicationContext();
+        final AtomicBoolean settled = new AtomicBoolean(false);
+        AdLoader loader = new AdLoader.Builder(appContext, unitId)
+                .forNativeAd(nativeAd -> {
+                    if (settled.compareAndSet(false, true)) {
+                        if (attachAdxAnalytics) {
+                            AdAnalytics.attachAdxPaidListener(appContext, nativeAd, unitId);
+                        }
+                        onSuccess.onLoaded(nativeAd);
+                    } else {
+                        nativeAd.destroy();
+                    }
+                })
+                .withAdListener(new AdListener() {
+                    @Override
+                    public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
+                        if (settled.compareAndSet(false, true)) {
+                            onFailure.run();
+                        }
+                    }
+                })
+                .build();
+        loader.loadAd(new AdRequest.Builder().build());
+    }
+
+    private static void bindGoogleNativeAd(
+            Activity activity,
+            NativeAd nativeAd,
+            NativeAdView adView,
+            ShimmerFrameLayout shimmer,
+            boolean isBig
+    ) {
+        BannerAdManager.stopShimmer(shimmer);
+        if (adView == null) {
+            nativeAd.destroy();
+            return;
+        }
+        adView.setVisibility(View.VISIBLE);
+
+        View cardRoot = adView.findViewById(R.id.ad_card_root);
+        MediaView mediaView = adView.findViewById(R.id.ad_media);
+        ImageView customImgView = adView.findViewById(R.id.iv_custom_ntv_img);
+        ImageView iconView = adView.findViewById(R.id.ad_app_icon);
+        TextView headlineView = adView.findViewById(R.id.ad_headline);
+        TextView bodyView = adView.findViewById(R.id.ad_body);
+        Button ctaButton = adView.findViewById(R.id.ad_call_to_action);
+
+        adView.setHeadlineView(headlineView);
+        adView.setBodyView(bodyView);
+        adView.setCallToActionView(ctaButton);
+        adView.setIconView(iconView);
+
+        if (mediaView != null) {
+            adView.setMediaView(mediaView);
+            String customImageUrl = getNextCustomNativeImageIfEnabled(activity);
+            if (isBig && !TextUtils.isEmpty(customImageUrl) && customImgView != null) {
+                mediaView.setVisibility(View.GONE);
+                customImgView.setVisibility(View.VISIBLE);
+                Glide.with(activity).load(customImageUrl).into(customImgView);
+            } else {
+                mediaView.setVisibility(View.VISIBLE);
+                if (customImgView != null) {
+                    customImgView.setVisibility(View.GONE);
+                }
+            }
+        }
+
+        if (headlineView != null) {
+            headlineView.setText(nativeAd.getHeadline() != null ? nativeAd.getHeadline() : "");
+        }
+        if (bodyView != null) {
+            if (nativeAd.getBody() != null) {
+                bodyView.setVisibility(View.VISIBLE);
+                bodyView.setText(nativeAd.getBody());
+            } else {
+                bodyView.setVisibility(View.GONE);
+            }
+        }
+        if (ctaButton != null) {
+            if (nativeAd.getCallToAction() != null) {
+                ctaButton.setVisibility(View.VISIBLE);
+                ctaButton.setText(nativeAd.getCallToAction());
+            } else {
+                ctaButton.setVisibility(View.INVISIBLE);
+            }
+        }
+        if (iconView != null) {
+            if (nativeAd.getIcon() != null) {
+                iconView.setVisibility(View.VISIBLE);
+                iconView.setImageDrawable(nativeAd.getIcon().getDrawable());
+            } else {
+                iconView.setVisibility(View.GONE);
+            }
+        }
+
+        applyNativeServerColors(activity, isBig, cardRoot, headlineView, bodyView, ctaButton);
+        adView.setNativeAd(nativeAd);
+    }
+
+    private static void loadTradPlusNativeAd(
+            Activity activity,
+            String unitId,
+            FrameLayout tpContainer,
+            ShimmerFrameLayout shimmer,
+            boolean isBig,
+            Runnable onSuccess,
+            Runnable onFailure
+    ) {
+        if (tpContainer == null) {
+            onFailure.run();
+            return;
+        }
+        final Context appContext = activity.getApplicationContext();
+        try {
+            TPNative tpNative = new TPNative(appContext, unitId);
+            tpNative.setAdListener(new NativeAdListener() {
+                @Override
+                public void onAdLoaded(TPAdInfo tpAdInfo, TPBaseAd tpBaseAd) {
+                    if (!AdUtils.isActivityValid(activity) || !tpNative.isReady()) {
+                        tpNative.onDestroy();
+                        onFailure.run();
+                        return;
+                    }
+                    BannerAdManager.stopShimmer(shimmer);
+                    tpContainer.setVisibility(View.VISIBLE);
+                    int layoutId = isBig ? R.layout.tp_big_native : R.layout.tp_native_banner_ad;
+                    tpNative.showAd(tpContainer, layoutId);
+                    applyNativeServerColorsToTradPlus(activity, isBig, tpContainer);
+                    onSuccess.run();
+                }
+
+                @Override
+                public void onAdClicked(TPAdInfo tpAdInfo) {
+                }
+
+                @Override
+                public void onAdImpression(TPAdInfo tpAdInfo) {
+                    AdAnalytics.logTradPlusImpression(appContext, tpAdInfo, "native");
+                }
+
+                @Override
+                public void onAdShowFailed(TPAdError tpAdError, TPAdInfo tpAdInfo) {
+                    tpContainer.setVisibility(View.GONE);
+                    onFailure.run();
+                }
+
+                @Override
+                public void onAdLoadFailed(TPAdError tpAdError) {
+                    tpNative.onDestroy();
+                    onFailure.run();
+                }
+
+                @Override
+                public void onAdClosed(TPAdInfo tpAdInfo) {
+                }
+            });
+            tpNative.loadAd();
+        } catch (Throwable t) {
+            AdUtils.logE("TradPlus native error", t);
+            onFailure.run();
+        }
+    }
+
+    private static boolean bindAffiliateNative(
+            Activity activity,
+            ViewGroup affiliateContainer,
+            ShimmerFrameLayout shimmer,
+            boolean isBig
+    ) {
+        if (affiliateContainer == null) {
+            return false;
+        }
+        AffiliateAdModel model = getNextAffiliateAd(activity);
+        if (model == null || !model.isValid()) {
+            return false;
+        }
+        BannerAdManager.stopShimmer(shimmer);
+        affiliateContainer.setVisibility(View.VISIBLE);
+
+        ImageView ivLogo = affiliateContainer.findViewById(R.id.iv_aff_logo);
+        TextView tvHeadline = affiliateContainer.findViewById(R.id.tv_aff_headline);
+        TextView tvSubtext = affiliateContainer.findViewById(R.id.tv_aff_subtext);
+        Button btnCta = affiliateContainer.findViewById(R.id.btn_aff_cta);
+
+        if (tvHeadline != null) {
+            tvHeadline.setText(model.getHeadline());
+        }
+        if (tvSubtext != null) {
+            tvSubtext.setText(model.getSubtext());
+        }
+        if (btnCta != null) {
+            btnCta.setText(TextUtils.isEmpty(model.getButtonText())
+                    ? activity.getString(R.string.sa_sponsored)
+                    : model.getButtonText());
+        }
+        if (ivLogo != null && !TextUtils.isEmpty(model.getLogoUrl())) {
+            Glide.with(activity).load(model.getLogoUrl()).into(ivLogo);
+        }
+
+        applyNativeServerColors(activity, isBig, affiliateContainer, tvHeadline, tvSubtext, btnCta);
+
+        View.OnClickListener clickListener = v ->
+                QurekaAdManager.openCustomLink(activity, model.getLinkUrl(), null);
+        affiliateContainer.setOnClickListener(clickListener);
+        if (btnCta != null) {
+            btnCta.setOnClickListener(clickListener);
+        }
+        return true;
+    }
+
+    private static synchronized AffiliateAdModel getNextAffiliateAd(Context context) {
+        List<String> headlines = SessionManager.getStringList(context, SessionManager.KEY_AFFILIATE_HEADLINE);
+        if (headlines.isEmpty()) {
+            return null;
+        }
+        List<String> logos = SessionManager.getStringList(context, SessionManager.KEY_AFFILIATE_LOGO);
+        List<String> subtexts = SessionManager.getStringList(context, SessionManager.KEY_AFFILIATE_SUBTEXT);
+        List<String> buttons = SessionManager.getStringList(context, SessionManager.KEY_AFFILIATE_BUTTON);
+        String link = SessionManager.getString(context, SessionManager.KEY_AFFILIATE_AD_LINK, "");
+        if (TextUtils.isEmpty(link)) {
+            link = QurekaAdManager.getNextQurekaUrl(context);
+        }
+
+        int idx = affiliateRotationIndex % headlines.size();
+        affiliateRotationIndex = (affiliateRotationIndex + 1) % headlines.size();
+
+        String logo = logos.isEmpty() ? "" : logos.get(idx % logos.size());
+        String headline = headlines.get(idx);
+        String subtext = subtexts.isEmpty() ? "" : subtexts.get(idx % subtexts.size());
+        String button = buttons.isEmpty() ? "" : buttons.get(idx % buttons.size());
+        return new AffiliateAdModel(logo, headline, subtext, button, link);
+    }
+
+    private static synchronized String getNextCustomNativeImageIfEnabled(Context context) {
+        if (!SessionManager.getBoolean(context, SessionManager.KEY_IS_NTV_IMG, false)) {
+            return "";
+        }
+        List<String> urls = SessionManager.getStringList(context, SessionManager.KEY_NTV_IMAGE_LIST);
+        if (urls.isEmpty()) {
+            return "";
+        }
+        String url = urls.get(customNativeImageIndex % urls.size());
+        customNativeImageIndex = (customNativeImageIndex + 1) % urls.size();
+        return url;
+    }
+
+    private static void applyNativeServerColors(
+            Context context,
+            boolean isBig,
+            View bgView,
+            TextView headlineView,
+            TextView bodyView,
+            Button ctaButton
+    ) {
+        String bgKey = isBig ? SessionManager.KEY_BIGNATIVE_BG_COLOR : SessionManager.KEY_SMALLNATIVE_BG_COLOR;
+        String btnKey = isBig ? SessionManager.KEY_BIGNATIVE_BTN_COLOR : SessionManager.KEY_SMALLNATIVE_BTN_COLOR;
+        String btnTxtKey = isBig
+                ? SessionManager.KEY_BIGNATIVE_BTN_TEXT_COLOR
+                : SessionManager.KEY_SMALLNATIVE_BTN_TEXT_COLOR;
+        String headKey = isBig
+                ? SessionManager.KEY_BIGNATIVE_HEADLINE_COLOR
+                : SessionManager.KEY_SMALLNATIVE_HEADLINE_COLOR;
+        String bodyKey = isBig ? SessionManager.KEY_BIGNATIVE_BODY_COLOR : SessionManager.KEY_SMALLNATIVE_BODY_COLOR;
+
+        String bgHex = SessionManager.getString(context, bgKey, "");
+        if (bgView != null && !TextUtils.isEmpty(bgHex)) {
+            int color = AdUtils.parseColorSafe(bgHex, Color.WHITE);
+            GradientDrawable cardBg = new GradientDrawable();
+            cardBg.setColor(color);
+            cardBg.setCornerRadius(AdUtils.dpToPx(context, 12));
+            cardBg.setStroke(AdUtils.dpToPx(context, 1), Color.parseColor("#E5E7EB"));
+            bgView.setBackground(cardBg);
+        }
+
+        String btnHex = SessionManager.getString(context, btnKey, "");
+        if (ctaButton != null && !TextUtils.isEmpty(btnHex)) {
+            int btnColor = AdUtils.parseColorSafe(btnHex, Color.parseColor("#1A73E8"));
+            ViewCompat.setBackgroundTintList(ctaButton, ColorStateList.valueOf(btnColor));
+        }
+
+        String btnTxtHex = SessionManager.getString(context, btnTxtKey, "");
+        if (ctaButton != null && !TextUtils.isEmpty(btnTxtHex)) {
+            ctaButton.setTextColor(AdUtils.parseColorSafe(btnTxtHex, Color.WHITE));
+        }
+
+        String headHex = SessionManager.getString(context, headKey, "");
+        if (headlineView != null && !TextUtils.isEmpty(headHex)) {
+            headlineView.setTextColor(AdUtils.parseColorSafe(headHex, Color.BLACK));
+        }
+
+        String bodyHex = SessionManager.getString(context, bodyKey, "");
+        if (bodyView != null && !TextUtils.isEmpty(bodyHex)) {
+            bodyView.setTextColor(AdUtils.parseColorSafe(bodyHex, Color.DKGRAY));
+        }
+    }
+
+    private static void applyNativeServerColorsToTradPlus(Context context, boolean isBig, ViewGroup root) {
+        if (root == null) {
+            return;
+        }
+        View card = root.findViewById(R.id.tp_native_card_root);
+        TextView title = root.findViewById(R.id.tp_native_title);
+        TextView body = root.findViewById(R.id.tp_native_text);
+        Button cta = root.findViewById(R.id.tp_native_cta_btn);
+        applyNativeServerColors(context, isBig, card, title, body, cta);
+    }
+}

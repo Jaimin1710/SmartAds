@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sa_ad_loading">Ad Loading...</string>
+    <string name="sa_ad_badge">AD</string>
+    <string name="sa_no_internet_title">No Internet Connection</string>
+    <string name="sa_no_internet_message">Please check your network connection and try again to continue.</string>
+    <string name="sa_retry">Retry</string>
+    <string name="sa_exit">Exit</string>
+    <string name="sa_splash_loading">Loading…</string>
+    <string name="sa_sponsored">Sponsored</string>
+    <string name="sa_close">Close</string>
+</resources>

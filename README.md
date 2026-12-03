@@ -1,0 +1,82 @@
+# SmartAds — Modular Android Ads, Splash & Remote Config Library
+
+Reusable Android library module (`:smartads`) ready for **GitHub + JitPack** distribution across multiple host apps, paired with a reference host integration in `:app`.
+
+## 1. Publishing & Consuming via JitPack
+
+1. Update the server Base URL in `smartads/src/main/cpp/native-lib.cpp` (`Java_AdsClass_ApiClient_baseURL`).
+2. Push this repository to GitHub and create a release tag (e.g. `1.0.0`).
+3. In each host app's `settings.gradle.kts`, add JitPack:
+   ```kotlin
+   dependencyResolutionManagement {
+       repositories {
+           google()
+           mavenCentral()
+           maven(url = "https://jitpack.io")
+       }
+   }
+   ```
+4. In the host app's `app/build.gradle.kts`, add:
+   ```kotlin
+   dependencies {
+       implementation("com.github.<YourGitHubUser>:SmartAds:1.0.0")
+   }
+   ```
+5. Keep your host app's existing Firebase setup (`com.google.gms.google-services`, `com.google.firebase.crashlytics`, and `google-services.json`). `AdAnalytics` automatically shares AdX (`AD_PLATFORM="ADX"`) and TradPlus/Facebook (`AD_PLATFORM="Facebook / TradPlus"`) `AD_IMPRESSION` events to Firebase Analytics and Meta `AppEventsLogger`.
+
+## 2. Host App `AndroidManifest.xml`
+
+Add your app-specific AdMob and TradPlus IDs inside `<application>` (the `:smartads` manifest already bundles `FullNativeScreen`, `CustomLinkActivity`, `WebQurekaActivity`, `AudienceNetworkActivity`, `com.facebook.sdk.AutoLogAppEventsEnabled=false`, and `com.facebook.sdk.AutoInitEnabled=false`):
+
+```xml
+<application android:name=".MyAppApplication">
+    <meta-data
+        android:name="com.google.android.gms.ads.APPLICATION_ID"
+        android:value="ca-app-pub-xxxxxxxxxxxxxxxx~yyyyyyyyyy" />
+    <meta-data
+        android:name="tradplus_app_id"
+        android:value="YOUR_TRADPLUS_APP_ID" />
+</application>
+```
+
+## 3. Host App Wiring (`Application` & `SplashActivity`)
+
+Extend `AdsClass.AppApplicationClass` and register your host activities before `super.onCreate()`:
+
+```java
+public class MyAppApplication extends AppApplicationClass {
+    @Override
+    public void onCreate() {
+        SmartAdsConfig.getInstance()
+                .setMainActivityClass(MainActivity.class)
+                .setPermissionActivityClass(PermissionActivity.class)
+                .setLanguageActivityClass(LanguageActivity.class)
+                .setAppLockActivityClass(AppLockActivity.class)
+                .setSplashLogoResId(R.mipmap.ic_launcher_round)
+                .setAppDisplayName(getString(R.string.app_name));
+
+        LaunchRouteHelper.registerRoutes(
+                MainActivity.class,
+                PermissionActivity.class,
+                LanguageActivity.class,
+                AppLockActivity.class
+        );
+        super.onCreate();
+    }
+}
+```
+
+Use `AdsClass.SplashActivity` (or subclass it as your launcher activity) to get reinstall-safe `LaunchRouteHelper.sanitizePrefsForThisInstall`, returning-user fast-skip (`350ms` deferred initialization), InstallReferrer `utmdata` / `isinstall` endpoint toggling (`contact.php` vs `mcontact.php`), Base64 UTF-8 config parsing, offline fallback, and `ShowSplashAdSpecial`.
+
+## 4. Screen-Tag Placement Usage
+
+Tag any `FrameLayout` in XML (`android:tag="recent"`) and call:
+- `BannerAdManager.showBannerAd(activity, bannerContainer);`
+- `NativeAdManager.showSmallNativeAd(activity, smallContainer, listener);`
+- `NativeAdManager.showBigNativeAd(activity, bigContainer);`
+- `AdsHandler.ShowFullScreenAd(activity, () -> navigateNext());`
+- `AdsHandler.ShowBCBAd(activity, () -> finish());`
+
+Optional placement modules in `AdsClass`:
+- `PostCallAdManager` + `AdPreloadHelper` (`postcall_*` config keys)
+- `UninstallAdManager` (`uninstall_*` config keys)

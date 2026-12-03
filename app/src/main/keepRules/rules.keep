@@ -1,0 +1,14 @@
+# App R8 / ProGuard Rules
+-keep class AdsClass.** { *; }
+-keep class Helpers.** { *; }
+-keep class Models.** { *; }
+
+-keepclasseswithmembernames,includedescriptorclasses class * {
+    native <methods>;
+}
+
+-keep class com.google.android.gms.ads.** { *; }
+-keep class com.tradplus.** { *; }
+-keep class com.facebook.** { *; }
+-keep class androidx.work.** { *; }
+-keep class com.bumptech.glide.** { *; }

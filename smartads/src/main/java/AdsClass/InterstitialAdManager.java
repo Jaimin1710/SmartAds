@@ -1,0 +1,269 @@
+package AdsClass;
+
+import android.app.Activity;
+import android.content.Context;
+
+import androidx.annotation.NonNull;
+
+import com.google.android.gms.ads.AdError;
+import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.FullScreenContentCallback;
+import com.google.android.gms.ads.LoadAdError;
+import com.google.android.gms.ads.interstitial.InterstitialAd;
+import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
+import com.tradplus.ads.base.bean.TPAdError;
+import com.tradplus.ads.base.bean.TPAdInfo;
+import com.tradplus.ads.open.interstitial.InterstitialAdListener;
+import com.tradplus.ads.open.interstitial.TPInterstitial;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import Helpers.AdUtils;
+import Helpers.SessionManager;
+
+/**
+ * Live Interstitial manager executing "interstitialPriority" and "interstitialFailPriority"
+ * chains across AdMob (1), AdX (2), and TradPlus Facebook (3).
+ */
+public final class InterstitialAdManager {
+
+    public interface Callback {
+        void onComplete(boolean adShown);
+    }
+
+    private InterstitialAdManager() {
+    }
+
+    public static void loadAndShow(Activity activity, Callback callback) {
+        if (!AdUtils.isActivityValid(activity) || !AdUtils.isNetworkAvailable(activity)) {
+            if (callback != null) {
+                callback.onComplete(false);
+            }
+            return;
+        }
+        List<Integer> chain = buildPriorityChain(
+                activity,
+                SessionManager.KEY_INTERSTITIAL_PRIORITY,
+                SessionManager.KEY_INTERSTITIAL_FAIL_PRIORITY,
+                new int[]{1, 2, 3}
+        );
+        tryNextProvider(activity, chain, 0, callback);
+    }
+
+    public static void loadAndShowWithCustomChain(Activity activity, List<Integer> chain, Callback callback) {
+        if (!AdUtils.isActivityValid(activity) || !AdUtils.isNetworkAvailable(activity)) {
+            if (callback != null) {
+                callback.onComplete(false);
+            }
+            return;
+        }
+        if (chain == null || chain.isEmpty()) {
+            loadAndShow(activity, callback);
+            return;
+        }
+        tryNextProvider(activity, chain, 0, callback);
+    }
+
+    public static void loadAndShowFacebookTradPlus(Activity activity, Callback callback) {
+        if (!AdUtils.isActivityValid(activity) || !AdUtils.isNetworkAvailable(activity)) {
+            if (callback != null) {
+                callback.onComplete(false);
+            }
+            return;
+        }
+        String fbUnit = SessionManager.getString(activity, SessionManager.KEY_FB_INTER, "");
+        loadTradPlusInterstitial(activity, fbUnit, () -> {
+            if (callback != null) {
+                callback.onComplete(true);
+            }
+        }, () -> {
+            if (callback != null) {
+                callback.onComplete(false);
+            }
+        });
+    }
+
+    private static void tryNextProvider(
+            Activity activity,
+            List<Integer> chain,
+            int index,
+            Callback callback
+    ) {
+        if (!AdUtils.isActivityValid(activity) || index >= chain.size()) {
+            if (callback != null) {
+                callback.onComplete(false);
+            }
+            return;
+        }
+        int code = chain.get(index);
+        if (code == 1 || code == 2) {
+            String key = (code == 1) ? SessionManager.KEY_ADMOB_INTER : SessionManager.KEY_ADX_INTER;
+            String unitId = SessionManager.getString(activity, key, "");
+            boolean isAdx = (code == 2);
+            if (!SessionManager.isValidUnitId(unitId)) {
+                tryNextProvider(activity, chain, index + 1, callback);
+                return;
+            }
+            loadGoogleInterstitial(activity, unitId, isAdx,
+                    () -> {
+                        if (callback != null) {
+                            callback.onComplete(true);
+                        }
+                    },
+                    () -> tryNextProvider(activity, chain, index + 1, callback));
+        } else if (code == 3) {
+            String fbUnit = SessionManager.getString(activity, SessionManager.KEY_FB_INTER, "");
+            if (!SessionManager.isValidUnitId(fbUnit)) {
+                tryNextProvider(activity, chain, index + 1, callback);
+                return;
+            }
+            loadTradPlusInterstitial(activity, fbUnit,
+                    () -> {
+                        if (callback != null) {
+                            callback.onComplete(true);
+                        }
+                    },
+                    () -> tryNextProvider(activity, chain, index + 1, callback));
+        } else {
+            tryNextProvider(activity, chain, index + 1, callback);
+        }
+    }
+
+    private static void loadGoogleInterstitial(
+            Activity activity,
+            String unitId,
+            boolean attachAdxAnalytics,
+            Runnable onShownAndClosed,
+            Runnable onFailed
+    ) {
+        final Context appContext = activity.getApplicationContext();
+        InterstitialAd.load(appContext, unitId, new AdRequest.Builder().build(), new InterstitialAdLoadCallback() {
+            @Override
+            public void onAdLoaded(@NonNull InterstitialAd interstitialAd) {
+                if (!AdUtils.isActivityValid(activity)) {
+                    onShownAndClosed.run();
+                    return;
+                }
+                if (attachAdxAnalytics) {
+                    AdAnalytics.attachAdxPaidListener(appContext, interstitialAd, unitId);
+                }
+                interstitialAd.setFullScreenContentCallback(new FullScreenContentCallback() {
+                    @Override
+                    public void onAdShowedFullScreenContent() {
+                        AppOpenManager.setAdCurrentlyShowing(true);
+                    }
+
+                    @Override
+                    public void onAdDismissedFullScreenContent() {
+                        AppOpenManager.setAdCurrentlyShowing(false);
+                        onShownAndClosed.run();
+                    }
+
+                    @Override
+                    public void onAdFailedToShowFullScreenContent(@NonNull AdError adError) {
+                        AppOpenManager.setAdCurrentlyShowing(false);
+                        onFailed.run();
+                    }
+                });
+                interstitialAd.show(activity);
+            }
+
+            @Override
+            public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
+                onFailed.run();
+            }
+        });
+    }
+
+    private static void loadTradPlusInterstitial(
+            Activity activity,
+            String unitId,
+            Runnable onShownAndClosed,
+            Runnable onFailed
+    ) {
+        if (!SessionManager.isValidUnitId(unitId)) {
+            onFailed.run();
+            return;
+        }
+        final Context appContext = activity.getApplicationContext();
+        try {
+            TPInterstitial tpInterstitial = new TPInterstitial(appContext, unitId);
+            tpInterstitial.setAdListener(new InterstitialAdListener() {
+                @Override
+                public void onAdLoaded(TPAdInfo tpAdInfo) {
+                    if (!AdUtils.isActivityValid(activity) || !tpInterstitial.isReady()) {
+                        tpInterstitial.onDestroy();
+                        onFailed.run();
+                        return;
+                    }
+                    AppOpenManager.setAdCurrentlyShowing(true);
+                    tpInterstitial.showAd(activity, "");
+                }
+
+                @Override
+                public void onAdFailed(TPAdError tpAdError) {
+                    tpInterstitial.onDestroy();
+                    onFailed.run();
+                }
+
+                @Override
+                public void onAdImpression(TPAdInfo tpAdInfo) {
+                    AdAnalytics.logTradPlusImpression(appContext, tpAdInfo, "interstitial");
+                }
+
+                @Override
+                public void onAdClicked(TPAdInfo tpAdInfo) {
+                }
+
+                @Override
+                public void onAdClosed(TPAdInfo tpAdInfo) {
+                    AppOpenManager.setAdCurrentlyShowing(false);
+                    tpInterstitial.onDestroy();
+                    onShownAndClosed.run();
+                }
+
+                @Override
+                public void onAdVideoError(TPAdInfo tpAdInfo, TPAdError tpAdError) {
+                    AppOpenManager.setAdCurrentlyShowing(false);
+                    tpInterstitial.onDestroy();
+                    onFailed.run();
+                }
+
+                @Override
+                public void onAdVideoStart(TPAdInfo tpAdInfo) {
+                }
+
+                @Override
+                public void onAdVideoEnd(TPAdInfo tpAdInfo) {
+                }
+            });
+            tpInterstitial.loadAd();
+        } catch (Throwable t) {
+            AdUtils.logE("TradPlus interstitial error", t);
+            onFailed.run();
+        }
+    }
+
+    static List<Integer> buildPriorityChain(
+            Context context,
+            String primaryKey,
+            String failKey,
+            int[] fallbackOrder
+    ) {
+        List<Integer> combined = new ArrayList<>();
+        combined.addAll(SessionManager.getIntList(context, primaryKey));
+        for (Integer code : SessionManager.getIntList(context, failKey)) {
+            if (!combined.contains(code)) {
+                combined.add(code);
+            }
+        }
+        if (combined.isEmpty() && fallbackOrder != null) {
+            for (int code : fallbackOrder) {
+                combined.add(code);
+            }
+        }
+        return Collections.unmodifiableList(combined);
+    }
+}
