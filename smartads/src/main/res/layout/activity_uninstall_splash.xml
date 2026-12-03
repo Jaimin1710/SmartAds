@@ -16,7 +16,7 @@
         android:paddingTop="12dp"
         android:paddingEnd="24dp"
         android:paddingBottom="12dp"
-        app:layout_constraintBottom_toTopOf="@id/llSplashNativeWrapper"
+        app:layout_constraintBottom_toTopOf="@id/cardUninstallSplashNativeAd"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -139,28 +139,18 @@
         </LinearLayout>
     </LinearLayout>
 
-    <androidx.cardview.widget.CardView
-        android:id="@+id/llSplashNativeWrapper"
+    <!-- Bottom native — NO CardView wrapper (same as ContactsNewDesign) -->
+    <FrameLayout
+        android:id="@+id/cardUninstallSplashNativeAd"
+        android:tag="uninstall"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
         android:layout_marginEnd="12dp"
         android:layout_marginBottom="10dp"
-        app:cardBackgroundColor="#FFFFFF"
-        app:cardCornerRadius="14dp"
-        app:cardElevation="6dp"
-        app:cardUseCompatPadding="true"
+        android:minHeight="160dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
-
-        <FrameLayout
-            android:id="@+id/cardUninstallSplashNativeAd"
-            android:tag="uninstall"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="160dp"
-            android:padding="6dp" />
-    </androidx.cardview.widget.CardView>
+        app:layout_constraintStart_toStartOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -21,7 +21,9 @@
     <string name="sa_uninstall_retention_message">Don\'t lose your organized contacts — keep them backed up and accessible anytime.</string>
     <string name="sa_uninstall_try_again">Try Again</string>
     <string name="sa_uninstall_still">Still want to uninstall</string>
+    <string name="sa_uninstall_feedback_header">Feedback</string>
     <string name="sa_uninstall_feedback_title">Issues encountered during usage</string>
+    <string name="sa_uninstall_feedback_subtitle">Select an issue to help us improve your experience</string>
     <string name="sa_uninstall_reason_1">Feature does not working</string>
     <string name="sa_uninstall_reason_2">Too many ads</string>
     <string name="sa_uninstall_reason_3">I don\'t need it</string>
