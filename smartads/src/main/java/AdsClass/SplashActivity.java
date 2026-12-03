@@ -2,7 +2,6 @@ package AdsClass;
 
 import android.content.Context;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.text.TextUtils;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -23,9 +22,12 @@ import Helpers.NoNetworkDialog;
 import Helpers.SessionManager;
 
 /**
- * Modular Splash Activity implementing reinstall-safe preference sanitization, returning-user
- * fast-skip with 350ms deferred init, first-launch InstallReferrer + Remote Config fetch with
- * offline cache fallback / Retry-Exit dialog, Splash ad gating, and LaunchRouteHelper navigation.
+ * Modular Splash Activity implementing reinstall-safe preference sanitization,
+ * InstallReferrer + Remote Config fetch with offline cache fallback / Retry-Exit dialog,
+ * Splash ad gating, and LaunchRouteHelper navigation.
+ *
+ * {@code splashAllTime=true} (default): SplashActivity runs on every cold launch.
+ * {@code splashAllTime=false}: after first successful splash, later launches fast-skip to next screen.
  */
 public class SplashActivity extends AppCompatActivity {
 
@@ -36,19 +38,22 @@ public class SplashActivity extends AppCompatActivity {
         final Context appContext = getApplicationContext();
         AppApplicationClass.ensureAdsInitialized(appContext);
         LaunchRouteHelper.sanitizePrefsForThisInstall(this);
+        // Hydrate cache early so splashAllTime from previous fetch is available
+        AppApplicationClass.hydrateCachedConfigIfNeeded(appContext, false);
 
         boolean firstTimeDone = SessionManager.getBoolean(
                 appContext, SessionManager.KEY_SPLASH_FIRST_TIME_DONE, false);
+        boolean splashAllTime = SessionManager.getBoolean(
+                appContext, SessionManager.KEY_SPLASH_ALL_TIME, true);
 
-        if (firstTimeDone) {
-            // Returning users: skip inflating splash UI, hydrate cache, defer heavy init 350ms, route immediately
-            AppApplicationClass.hydrateCachedConfigIfNeeded(appContext, false);
+        // splashAllTime=false → returning users skip splash UI and go next immediately
+        if (firstTimeDone && !splashAllTime) {
             AppApplicationClass.scheduleDeferredPostSplashInit(appContext);
             LaunchRouteHelper.navigateToNextScreen(this, true);
             return;
         }
 
-        // First launch: immersive splash UI + TradPlus init + InstallReferrer -> API fetch
+        // splashAllTime=true OR first launch: full splash UI + API fetch + splash ad
         AdUtils.applyFullscreenImmersiveFlags(this);
         int customLayout = SmartAdsConfig.getInstance().getSplashLayoutResId();
         setContentView(customLayout != 0 ? customLayout : R.layout.activity_start_main);
@@ -148,16 +153,8 @@ public class SplashActivity extends AppCompatActivity {
 
     protected void CheckAndShow() {
         boolean adsOnSplash = SessionManager.getBoolean(this, SessionManager.KEY_ADS_ON_SPLASH, true);
-        boolean isFirstAppLaunch = SessionManager.getBoolean(this, SessionManager.KEY_IS_FIRST_APP_LAUNCH, true);
-        boolean splashAllTime = SessionManager.getBoolean(this, SessionManager.KEY_SPLASH_ALL_TIME, true);
 
         if (!adsOnSplash) {
-            IntentAhead();
-            return;
-        }
-        if (!splashAllTime && Settings.canDrawOverlays(this)) {
-            AdUtils.logD("Skipping splash ad (splashAllTime=false, overlay granted, firstLaunch="
-                    + isFirstAppLaunch + ")");
             IntentAhead();
             return;
         }

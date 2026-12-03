@@ -189,6 +189,9 @@ public final class AppOpenManager implements Application.ActivityLifecycleCallba
                 || activity instanceof FullNativeScreen
                 || activity instanceof WebQurekaActivity
                 || activity instanceof CustomLinkActivity
+                || activity instanceof UninstallSplashActivity
+                || activity instanceof UninstallRetentionActivity
+                || activity instanceof UninstallFeedbackActivity
                 || activity instanceof AdActivity
                 || activity instanceof AudienceNetworkActivity) {
             return true;

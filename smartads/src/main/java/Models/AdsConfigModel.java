@@ -4,9 +4,6 @@ package Models;
  * Strongly typed snapshot of core remote config routing, feature, and SDK fields.
  */
 public class AdsConfigModel {
-    public boolean newMode;
-    public boolean directHomeMode;
-    public boolean smartWake;
     public boolean uninstallShortcut;
     public String version;
     public boolean isOnUpdate;

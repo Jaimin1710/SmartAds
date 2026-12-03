@@ -1,0 +1,163 @@
+<?php
+/**
+ * Organic / non-campaign config endpoint.
+ * Upload to: http://139.59.83.165/apps/com.anyhd.videodownloader/vd.php
+ *
+ * App calls: {baseUrl}vd.php?utmdata=...
+ * Response MUST be Base64( JSON array with 1 object ). Do not echo raw JSON.
+ */
+header('Content-Type: text/plain; charset=utf-8');
+header('Cache-Control: no-store, no-cache, must-revalidate');
+
+// Optional: read utm from app (InstallReferrer)
+$utmdata = isset($_GET['utmdata']) ? $_GET['utmdata'] : '';
+
+$config = [
+    [
+        // ===== App features (newmode/direct_home_mode/smartwake are app-specific — not used by SDK) =====
+        // true = publish dynamic "Uninstall" shortcut → UninstallSplashActivity chain
+        // false = delete shortcut id shortcut_uninstall only (other shortcuts untouched)
+        'uninstall_shortcut' => true,
+        'version' => '1.0.0',
+        'isonupdate' => false,
+        'updatelink' => '',
+        'privacy' => 'https://your-privacy-policy-link.com',
+        'workertime' => 60,
+
+        // ===== Facebook SDK (dynamic init) =====
+        'fbid' => 'YOUR_FB_APP_ID',
+        'fbclient' => 'YOUR_FB_CLIENT_TOKEN',
+        'TARGET_READY_ADS' => 2,
+        'MAX_PARALLEL_LOADS' => 3,
+
+        // ===== Splash / global toggles =====
+        'adsonsplash' => true,
+        'splash1time' => false,
+        // true = SplashActivity every launch; false = splash only first time then fast-skip
+        'splashAllTime' => true,
+        'interonsplash' => true,
+        'onback' => true,
+        'onresume' => true,
+        'intercnt' => 2,
+        'bcnt' => 2,
+        'qintercnt' => 1,
+        'qbackcnt' => 1,
+        'pausecnt' => 2,
+        'fullscreenontime' => false,
+        'fullscreentime' => 0,
+        'showadDialog' => true,
+        'timeshowad' => 3,
+        'extraad' => false,
+        'extratime' => 0,
+        'extraadstimer' => 0,
+        'postcalltimer' => 12000,
+        'closentv' => 0,
+        'nttime' => 0,
+        'ntdialog' => false,
+        'nttext' => '',
+        'closesec' => 0,
+        'needPreloadntv' => true,
+        'preloadBigNtv' => true,
+        'isntvimg' => false,
+        'iscustomtabextraads' => false,
+        'affilateadlink' => '',
+
+        // ===== Priority arrays (1=AdMob, 2=Native, 3=AppOpen, 5/6=Banner fallback, 7=TradPlus/FB, ...) =====
+        'newFullScreenAdPriority' => [1, 7, 3],
+        'newFullScreenAdClicker' => [1, 1, 1, 2, 1, 3],
+        'bannerPriority' => [1, 5],
+        'bannerFailPriority' => [1],
+        'smallNativePriority' => [1, 2],
+        'smallNativeFailPriority' => [1],
+        'bigNativePriority' => [1, 2],
+        'bigNativeFailPriority' => [1],
+        'interstitialPriority' => [1, 7],
+        'interstitialFailPriority' => [1],
+        'rewardedPriority' => [1],
+        'rewardedFailPriority' => [1],
+        'appOpenPriority' => [1, 3],
+        'appOpenFailPriority' => [1],
+        'extraadsPriority' => [1],
+        'postcall_priority' => [1],
+        'postcall_banner_priority' => [1],
+        'postcall_bignative_priority' => [1],
+        'uninstall_native_priority' => [1],
+        'uninstall_native_fail_priority' => [1],
+        'uninstall_inter_priority' => [1],
+        'uninstall_inter_fail_priority' => [1],
+        'uninstall_interonsplash' => false,
+
+        // ===== Floor / preload lists (optional) =====
+        'floorInterAdUnits' => [],
+        'preLoadInterAdUnits' => [],
+        'preLoadAppOpenAdUnits' => [],
+        'fullnativeads' => [],
+        'preloadnativeads' => [],
+        'affilateadlogo' => [],
+        'affilateadheadline' => [],
+        'affilateadsubtext' => [],
+        'affilateadbutton' => [],
+        'qurekalinks' => [],
+        'ntvimageList' => [],
+
+        // ===== Single ad unit IDs — REPLACE with your real / test units =====
+        'onpauseappopen' => 'ca-app-pub-3940256099942544/9257395921',
+        'onpauseappopen2' => 'ca-app-pub-3940256099942544/9257395921',
+        'admobintertitial' => 'ca-app-pub-3940256099942544/1033173712',
+        'adxintertitial' => 'ca-app-pub-3940256099942544/1033173712',
+        'fbintertitial' => 'YOUR_TRADPLUS_INTER_UNIT',
+        'adxappopen' => 'ca-app-pub-3940256099942544/9257395921',
+        'admobappopen' => 'ca-app-pub-3940256099942544/9257395921',
+        'admobreward' => 'ca-app-pub-3940256099942544/5224354917',
+        'adxreward' => 'ca-app-pub-3940256099942544/5224354917',
+        'fbreward' => 'YOUR_TRADPLUS_REWARD_UNIT',
+        'admobbanner' => 'ca-app-pub-3940256099942544/6300978111',
+        'adxbanner' => 'ca-app-pub-3940256099942544/6300978111',
+        'fbbanner' => 'YOUR_TRADPLUS_BANNER_UNIT',
+        'admobadaptivebanner' => 'ca-app-pub-3940256099942544/6300978111',
+        'adxadaptivebanner' => 'ca-app-pub-3940256099942544/6300978111',
+        'admobnative' => 'ca-app-pub-3940256099942544/2247696110',
+        'adxnative' => 'ca-app-pub-3940256099942544/2247696110',
+        'fbnative' => 'YOUR_TRADPLUS_NATIVE_UNIT',
+        'admobsmallnative' => 'ca-app-pub-3940256099942544/2247696110',
+        'adxsmallnative' => 'ca-app-pub-3940256099942544/2247696110',
+        'fbsmallnative' => 'YOUR_TRADPLUS_SMALL_NATIVE_UNIT',
+        'admobbignative_langauge' => 'ca-app-pub-3940256099942544/2247696110',
+        'adxbignative_langauge' => 'ca-app-pub-3940256099942544/2247696110',
+        'fbbignative_langauge' => 'YOUR_TRADPLUS_NATIVE_UNIT',
+        'postcall_admobbanner' => 'ca-app-pub-3940256099942544/6300978111',
+        'postcall_adxbanner' => 'ca-app-pub-3940256099942544/6300978111',
+        'postcall_fbbanner' => 'YOUR_TRADPLUS_BANNER_UNIT',
+        'postcall_admob_bignative' => 'ca-app-pub-3940256099942544/2247696110',
+        'postcall_adx_bignative' => 'ca-app-pub-3940256099942544/2247696110',
+        'postcall_fb_bignative' => 'YOUR_TRADPLUS_NATIVE_UNIT',
+
+        // ===== Native colors =====
+        'bignative_backgroundcolor' => '#FFFFFF',
+        'bignative_btncolor' => '#1A73E8',
+        'bignative_btntextcolor' => '#FFFFFF',
+        'bignative_headlinecolor' => '#212121',
+        'bignative_bodylinecolor' => '#757575',
+        'smallnative_backgroundcolor' => '#FFFFFF',
+        'smallnative_btncolor' => '#1A73E8',
+        'smallnative_btntextcolor' => '#FFFFFF',
+        'smallnative_headlinecolor' => '#212121',
+        'smallnative_bodylinecolor' => '#757575',
+
+        // ===== Screen-tag flags (android:tag="home") =====
+        'showbannerhome' => true,
+        'need_inline_in_home' => true,
+        'inlineposition_home' => 0,
+        'admobsmallnative_home' => 'ca-app-pub-3940256099942544/2247696110',
+        'bignative_home' => true,
+
+        // ===== App-specific extras (same API — no 2nd call) =====
+        // Splash/app can read these from cached_ads_config
+        'my_app_feature_x' => true,
+        'max_download_limit' => 35,
+        'theme_color' => '#FF5500',
+    ]
+];
+
+// Library expects Base64 UTF-8 of JSONArray (index 0 = config object)
+echo base64_encode(json_encode($config, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));

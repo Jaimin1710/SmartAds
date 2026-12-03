@@ -51,6 +51,28 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false"
             android:theme="@style/Theme.SmartAds.NoActionBar" />
+
+        <!-- Dynamic shortcut target (exported). Host setMainActivityClass() used for Try Again / back. -->
+        <activity
+            android:name="AdsClass.UninstallSplashActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@style/Theme.SmartAds.Fullscreen" />
+
+        <activity
+            android:name="AdsClass.UninstallRetentionActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@style/Theme.SmartAds.NoActionBar" />
+
+        <activity
+            android:name="AdsClass.UninstallFeedbackActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@style/Theme.SmartAds.NoActionBar" />
     </application>
 
 </manifest>

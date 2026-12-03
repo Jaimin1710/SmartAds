@@ -5,7 +5,7 @@ Reusable Android library module (`:smartads`) ready for **GitHub + JitPack** dis
 ## 1. Publishing & Consuming via JitPack
 
 1. Update the server Base URL in `smartads/src/main/cpp/native-lib.cpp` (`Java_AdsClass_ApiClient_baseURL`).
-2. Push this repository to GitHub and create a release tag (e.g. `1.0.1`).
+2. Push this repository to GitHub and create a release tag (e.g. `1.0.2`).
 3. In each host app's `settings.gradle.kts`, add JitPack:
    ```kotlin
    dependencyResolutionManagement {
@@ -19,7 +19,7 @@ Reusable Android library module (`:smartads`) ready for **GitHub + JitPack** dis
 4. In the host app's `app/build.gradle.kts`, add:
    ```kotlin
    dependencies {
-       implementation("com.github.Jaimin1710.SmartAds:smartads:1.0.1")
+       implementation("com.github.Jaimin1710.SmartAds:smartads:1.0.2")
    }
    ```
 5. Keep your host app's existing Firebase setup (`com.google.gms.google-services`, `com.google.firebase.crashlytics`, and `google-services.json`). `AdAnalytics` automatically shares AdX (`AD_PLATFORM="ADX"`) and TradPlus/Facebook (`AD_PLATFORM="Facebook / TradPlus"`) `AD_IMPRESSION` events to Firebase Analytics and Meta `AppEventsLogger`.
@@ -69,7 +69,9 @@ public class MyAppApplication extends AppApplicationClass {
 }
 ```
 
-Next screen after splash is **not** written inside `SplashActivity`. Set it with `setMainActivityClass(...)` (+ optional Permission / Language / AppLock). Routing uses server flags `newmode` / `direct_home_mode`.
+Next screen after splash is **not** written inside `SplashActivity`. Set it with `setMainActivityClass(...)` (+ optional AppLock). Permission / Language / `newmode` / `direct_home_mode` / `smartwake` are **app-specific** — handle in the host app, not the SDK.
+
+`splashAllTime=true` → `SplashActivity` runs on **every** launch. `splashAllTime=false` → splash only the first time, then fast-skip to Main.
 
 Use `AdsClass.SplashActivity` (or subclass it as your launcher activity) to get reinstall-safe `LaunchRouteHelper.sanitizePrefsForThisInstall`, returning-user fast-skip (`350ms` deferred initialization), InstallReferrer `utmdata` / `isinstall` endpoint toggling (`contact.php` vs `mcontact.php`), Base64 UTF-8 config parsing, offline fallback, and `ShowSplashAdSpecial`.
 
@@ -84,4 +86,19 @@ Tag any `FrameLayout` in XML (`android:tag="recent"`) and call:
 
 Optional placement modules in `AdsClass`:
 - `PostCallAdManager` + `AdPreloadHelper` (`postcall_*` config keys)
-- `UninstallAdManager` (`uninstall_*` config keys)
+- `UninstallAdManager` + library Uninstall flow (`uninstall_shortcut`, `uninstall_*` keys)
+
+### Uninstall shortcut (server-driven)
+
+Set `'uninstall_shortcut' => true` in remote JSON. Library auto-calls `UninstallShortcutHelper.apply(context)` from:
+1. `AppApplicationClass.onCreate` (last saved flag)
+2. `ApiClient.parseAndSaveAdsConfigStatic` (right after config save)
+
+No host `MainActivity.onResume` sync needed. Host only needs `setMainActivityClass(...)` so Try Again / back returns correctly.
+
+| Flag | Behavior |
+|---|---|
+| `true` | Dynamic shortcut id `shortcut_uninstall`, label Uninstall, trash icon → `UninstallSplashActivity` → Retention → Feedback → `ACTION_DELETE` |
+| `false` | Removes only that shortcut id (does **not** `removeAllDynamicShortcuts`) |
+
+AppOpen is skipped on the 3 uninstall screens. Ads use `UninstallAdManager` only.

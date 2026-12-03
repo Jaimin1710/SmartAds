@@ -35,9 +35,6 @@ public final class SessionManager {
     public static final String KEY_APP_LOCK_UNLOCKED = "app_lock_unlocked";
 
     // Routing, app features, update & worker keys
-    public static final String KEY_NEW_MODE = "newmode";
-    public static final String KEY_DIRECT_HOME_MODE = "direct_home_mode";
-    public static final String KEY_SMART_WAKE = "smartwake";
     public static final String KEY_UNINSTALL_SHORTCUT = "uninstall_shortcut";
     public static final String KEY_VERSION = "version";
     public static final String KEY_IS_ON_UPDATE = "isonupdate";
@@ -477,9 +474,6 @@ public final class SessionManager {
 
     public static AdsConfigModel getConfigSnapshot(Context context) {
         AdsConfigModel model = new AdsConfigModel();
-        model.newMode = getBoolean(context, KEY_NEW_MODE, false);
-        model.directHomeMode = getBoolean(context, KEY_DIRECT_HOME_MODE, false);
-        model.smartWake = getBoolean(context, KEY_SMART_WAKE, false);
         model.uninstallShortcut = getBoolean(context, KEY_UNINSTALL_SHORTCUT, false);
         model.version = getString(context, KEY_VERSION, "");
         model.isOnUpdate = getBoolean(context, KEY_IS_ON_UPDATE, false);

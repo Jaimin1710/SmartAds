@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import Helpers.AdUtils;
 import Helpers.InstallReferrerHelper;
 import Helpers.SessionManager;
+import Helpers.UninstallShortcutHelper;
 
 /**
  * Base Application class handling synchronous cold-start cache hydration, MobileAds +
@@ -38,6 +39,8 @@ public class AppApplicationClass extends Application {
         super.onCreate();
         hydrateCachedConfigIfNeeded(this, true);
         ensureAdsInitialized(this);
+        // Sync dynamic Uninstall shortcut from last saved server flag
+        UninstallShortcutHelper.apply(this);
     }
 
     /**

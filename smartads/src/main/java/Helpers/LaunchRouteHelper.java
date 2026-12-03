@@ -123,28 +123,11 @@ public final class LaunchRouteHelper {
     }
 
     /**
-     * Resolves next screen after splash:
-     * - newmode=true -> Permission -> Language -> (AppLock) -> Main
-     * - newmode=false + direct_home_mode=true -> (AppLock) -> Main
-     * - newmode=false + direct_home_mode=false -> Permission -> Language -> (AppLock) -> Main
+     * Resolves next screen after splash.
+     * Permission / Language / newmode / direct_home_mode are app-specific — host apps
+     * handle those themselves. SDK only routes AppLock (if registered + pending) → Main.
      */
     public static NextScreen resolveNextScreen(Context context) {
-        boolean newMode = SessionManager.getBoolean(context, SessionManager.KEY_NEW_MODE, false);
-        boolean directHomeMode = SessionManager.getBoolean(context, SessionManager.KEY_DIRECT_HOME_MODE, false);
-        if (!SessionManager.contains(context, SessionManager.KEY_DIRECT_HOME_MODE)
-                && SessionManager.contains(context, "directhomemode")) {
-            directHomeMode = SessionManager.getBoolean(context, "directhomemode", false);
-        }
-
-        if (newMode || !directHomeMode) {
-            if (!isPermissionFlowCompleted(context) && getEffectivePermissionClass() != null) {
-                return NextScreen.PERMISSION;
-            }
-            if (!isLanguageFlowCompleted(context) && getEffectiveLanguageClass() != null) {
-                return NextScreen.LANGUAGE;
-            }
-        }
-
         if (isAppLockPending(context)) {
             return NextScreen.APPLOCK;
         }

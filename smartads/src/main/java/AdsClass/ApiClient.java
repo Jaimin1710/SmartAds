@@ -23,6 +23,7 @@ import java.util.concurrent.Executors;
 
 import Helpers.AdUtils;
 import Helpers.SessionManager;
+import Helpers.UninstallShortcutHelper;
 
 /**
  * Remote config network client with JNI baseURL(), campaign endpoint routing,
@@ -198,12 +199,8 @@ public final class ApiClient {
         }
         SharedPreferences.Editor editor = SessionManager.getEditor(context);
 
-        // 1. Routing, App Features, Update & Worker
-        putBoolIfPresent(json, editor, SessionManager.KEY_NEW_MODE, "newmode");
-        putBoolFallbackIfPresent(json, editor, SessionManager.KEY_DIRECT_HOME_MODE,
-                "direct_home_mode", "directhomemode");
-        putBoolFallbackIfPresent(json, editor, SessionManager.KEY_SMART_WAKE,
-                "smartwake", "smartWake", "smart_wake");
+        // 1. App Features, Update & Worker
+        // Note: newmode / direct_home_mode / smartwake are app-specific — not parsed by the SDK.
         putBoolFallbackIfPresent(json, editor, SessionManager.KEY_UNINSTALL_SHORTCUT,
                 "uninstall_shortcut", "uninstallShortcut");
         putStringIfPresent(json, editor, SessionManager.KEY_VERSION, "version");
@@ -367,6 +364,8 @@ public final class ApiClient {
         }
 
         editor.apply();
+        // Publish/remove dynamic Uninstall shortcut immediately after server flag save
+        UninstallShortcutHelper.apply(context);
     }
 
     private static boolean matchesDynamicPrefix(String key) {

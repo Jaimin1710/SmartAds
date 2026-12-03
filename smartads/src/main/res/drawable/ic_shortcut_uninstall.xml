@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Blue trash stroke #1280FF -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M6,7h12"
+        android:strokeWidth="1.8"
+        android:strokeColor="#1280FF"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M9,7V5.8C9,5.1 9.6,4.5 10.3,4.5h3.4C14.4,4.5 15,5.1 15,5.8V7"
+        android:strokeWidth="1.8"
+        android:strokeColor="#1280FF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M8,7l0.7,11.2C8.8,19 9.4,19.5 10.1,19.5h3.8c0.7,0 1.3,-0.5 1.4,-1.3L16,7"
+        android:strokeWidth="1.8"
+        android:strokeColor="#1280FF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M10.2,10.5v5.5M13.8,10.5v5.5"
+        android:strokeWidth="1.8"
+        android:strokeColor="#1280FF"
+        android:strokeLineCap="round" />
+</vector>

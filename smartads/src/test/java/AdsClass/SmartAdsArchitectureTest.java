@@ -104,9 +104,6 @@ public class SmartAdsArchitectureTest {
     @Test
     public void apiClient_decodesBase64AndParsesFullSchemaAndDynamicPrefixes() throws Exception {
         JSONObject config = new JSONObject();
-        config.put("newmode", true);
-        config.put("directhomemode", false);
-        config.put("smartWake", "1");
         config.put("uninstallShortcut", true);
         config.put("version", "2.4.0");
         config.put("isonupdate", "0");
@@ -150,10 +147,8 @@ public class SmartAdsArchitectureTest {
         assertNotNull(parsed);
         assertFalse(SessionManager.getString(context, SessionManager.KEY_CACHED_ADS_CONFIG, "").isEmpty());
 
-        assertTrue(SessionManager.getBoolean(context, SessionManager.KEY_NEW_MODE, false));
-        assertFalse(SessionManager.getBoolean(context, SessionManager.KEY_DIRECT_HOME_MODE, true));
-        assertTrue(SessionManager.getBoolean(context, SessionManager.KEY_SMART_WAKE, false));
         assertTrue(SessionManager.getBoolean(context, SessionManager.KEY_UNINSTALL_SHORTCUT, false));
+        assertTrue(SessionManager.getBoolean(context, SessionManager.KEY_SPLASH_ALL_TIME, false));
         assertEquals(45, SessionManager.getInt(context, SessionManager.KEY_WORKER_TIME, 0));
         assertEquals(12000, SessionManager.getInt(context, SessionManager.KEY_POSTCALL_TIMER, 0));
         assertEquals("99887766", SessionManager.getString(context, SessionManager.KEY_FB_ID, ""));
@@ -183,27 +178,14 @@ public class SmartAdsArchitectureTest {
     }
 
     @Test
-    public void launchRouteHelper_resolvesModesAndReinstallSanitization() {
-        // newmode=true -> PERMISSION -> LANGUAGE -> APPLOCK -> MAIN
-        SessionManager.putBoolean(context, SessionManager.KEY_NEW_MODE, true);
-        SessionManager.putBoolean(context, SessionManager.KEY_DIRECT_HOME_MODE, true);
-        assertEquals(NextScreen.PERMISSION, LaunchRouteHelper.resolveNextScreen(context));
+    public void launchRouteHelper_resolvesMainAppLockAndReinstallSanitization() {
+        // Permission/Language/newmode are app-specific — SDK routes AppLock → Main only
+        assertEquals(NextScreen.MAIN, LaunchRouteHelper.resolveNextScreen(context));
 
-        LaunchRouteHelper.markPermissionFlowCompleted(context, true);
-        assertEquals(NextScreen.LANGUAGE, LaunchRouteHelper.resolveNextScreen(context));
-
-        LaunchRouteHelper.markLanguageFlowCompleted(context, true);
         LaunchRouteHelper.setAppLockEnabled(context, true);
         assertEquals(NextScreen.APPLOCK, LaunchRouteHelper.resolveNextScreen(context));
 
         SessionManager.putBoolean(context, SessionManager.KEY_APP_LOCK_UNLOCKED, true);
-        assertEquals(NextScreen.MAIN, LaunchRouteHelper.resolveNextScreen(context));
-
-        // newmode=false + direct_home_mode=true -> skips permission/language
-        LaunchRouteHelper.markPermissionFlowCompleted(context, false);
-        LaunchRouteHelper.markLanguageFlowCompleted(context, false);
-        SessionManager.putBoolean(context, SessionManager.KEY_NEW_MODE, false);
-        SessionManager.putBoolean(context, SessionManager.KEY_DIRECT_HOME_MODE, true);
         assertEquals(NextScreen.MAIN, LaunchRouteHelper.resolveNextScreen(context));
 
         // Simulate Play Auto Backup restore where real OS firstInstallTime differs from backed-up timestamp
