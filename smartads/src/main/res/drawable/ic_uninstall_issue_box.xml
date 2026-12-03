@@ -1,35 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Yellow package + pink warning triangle (feedback hero) -->
+<!-- Cardboard package + brown up-arrow + pink warning triangle -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="120dp"
-    android:height="120dp"
-    android:viewportWidth="120"
-    android:viewportHeight="120">
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+
+    <!-- Soft ground shadow -->
+    <path
+        android:fillColor="#14000000"
+        android:pathData="M34,108a30,6 0 1,0 60,0a30,6 0 1,0 -60,0z" />
+
     <!-- Box body -->
     <path
-        android:fillColor="#F6C344"
-        android:pathData="M28,42h64v48c0,4.4 -3.6,8 -8,8H36c-4.4,0 -8,-3.6 -8,-8V42z" />
-    <!-- Box top flap -->
+        android:fillColor="#F5C542"
+        android:pathData="M30,46h68v50c0,5.5 -4.5,10 -10,10H40c-5.5,0 -10,-4.5 -10,-10V46z" />
+
+    <!-- Left flap -->
     <path
-        android:fillColor="#E8B02E"
-        android:pathData="M28,42l14,-16h36l14,16H28z" />
-    <!-- Tape / center seam -->
+        android:fillColor="#E8B12A"
+        android:pathData="M30,46l18,-18h16l-10,18z" />
+
+    <!-- Right flap -->
     <path
-        android:fillColor="#D49A1F"
-        android:pathData="M56,26h8v72h-8z" />
-    <!-- Up arrow on box -->
+        android:fillColor="#F0C038"
+        android:pathData="M98,46l-18,-18H64l10,18z" />
+
+    <!-- Center seam / tape -->
     <path
-        android:fillColor="#8D6E3A"
-        android:pathData="M60,52l12,14h-8v16h-8V66h-8z" />
+        android:fillColor="#D9A01E"
+        android:pathData="M60,28h8v68h-8z" />
+
+    <!-- Brown up arrow -->
+    <path
+        android:fillColor="#8B6914"
+        android:pathData="M64,54l14,16h-9v18h-10V70h-9z" />
+
     <!-- Pink warning triangle -->
     <path
-        android:fillColor="#E91E8C"
-        android:pathData="M86,78l22,38H64z" />
-    <!-- Exclamation -->
+        android:fillColor="#FF2D92"
+        android:pathData="M92,78l26,44H66z" />
+
+    <!-- White exclamation stem -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M95,90h4v14h-4z" />
+        android:pathData="M102,92h6v18h-6z" />
+
+    <!-- White exclamation dot -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M95,108h4v4h-4z" />
+        android:pathData="M102,114h6v6h-6z" />
 </vector>
