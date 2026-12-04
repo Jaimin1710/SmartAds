@@ -2,6 +2,8 @@ package AdsClass;
 
 import android.content.Context;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -31,6 +33,7 @@ import Helpers.SessionManager;
  */
 public class SplashActivity extends AppCompatActivity {
 
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private boolean configFromCache = false;
 
     @Override
@@ -49,18 +52,20 @@ public class SplashActivity extends AppCompatActivity {
         boolean hasCache = !TextUtils.isEmpty(
                 SessionManager.getString(appContext, SessionManager.KEY_CACHED_ADS_CONFIG, ""));
 
-        // Returning + splashAllTime=false → no splash UI; hand control to host
-        if (firstTimeDone && !splashAllTime) {
-            AppApplicationClass.scheduleDeferredPostSplashInit(appContext);
-            notifySplashInitializeComplete(true);
-            return;
-        }
-
+        // Always inflate splash UI first — avoids black screen if host registers
+        // OnSplashInitializeComplete AFTER super.onCreate() (common host pattern).
         int customLayout = SmartAdsConfig.getInstance().getSplashLayoutResId();
         setContentView(customLayout != 0 ? customLayout : R.layout.activity_start_main);
         AdUtils.applyFullscreenImmersiveFlags(this);
         applyDefaultSplashBranding();
         AppApplicationClass.initTradPlusSafe(appContext);
+
+        // Returning + splashAllTime=false → show layout briefly, then hand control to host
+        if (firstTimeDone && !splashAllTime) {
+            AppApplicationClass.scheduleDeferredPostSplashInit(appContext);
+            postSplashInitializeComplete(true);
+            return;
+        }
 
         // First open / empty cache → network API. Later opens with splashAllTime → cache only (worker refreshes).
         if (!firstTimeDone || !hasCache) {
@@ -188,10 +193,22 @@ public class SplashActivity extends AppCompatActivity {
                 .apply();
 
         PreLoanBigNativeAd.preloadBigNativeAdFunc(this);
-        notifySplashInitializeComplete(configFromCache);
+        // Post so host SplashActivity.onCreate can set callback after super.onCreate()
+        postSplashInitializeComplete(configFromCache);
+    }
+
+    /**
+     * Defer host handoff one frame — allows:
+     * {@code super.onCreate(); SmartAdsConfig.setOnSplashInitializeComplete(...)}
+     */
+    private void postSplashInitializeComplete(boolean fromCache) {
+        mainHandler.post(() -> notifySplashInitializeComplete(fromCache));
     }
 
     private void notifySplashInitializeComplete(boolean fromCache) {
+        if (!AdUtils.isActivityValid(this)) {
+            return;
+        }
         SmartAdsConfig.OnSplashInitializeComplete cb =
                 SmartAdsConfig.getInstance().getOnSplashInitializeComplete();
         if (cb != null) {
@@ -202,10 +219,11 @@ public class SplashActivity extends AppCompatActivity {
             }
             return;
         }
+        AdUtils.logD("OnSplashInitializeComplete missing — fallback MainActivity");
         // Fallback if host forgot callback: open MainActivity from SmartAdsConfig
         Class<? extends android.app.Activity> home =
                 SmartAdsConfig.getInstance().getMainActivityClass();
-        if (home != null && AdUtils.isActivityValid(this)) {
+        if (home != null) {
             startActivity(new android.content.Intent(this, home));
             finish();
         }
