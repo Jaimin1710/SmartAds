@@ -212,8 +212,6 @@ public final class ApiClient {
         // 2. Facebook SDK & Parallel Queue Config
         putStringIfPresent(json, editor, SessionManager.KEY_FB_ID, "fbid");
         putStringIfPresent(json, editor, SessionManager.KEY_FB_CLIENT, "fbclient");
-        putIntIfPresent(json, editor, SessionManager.KEY_TARGET_READY_ADS, "TARGET_READY_ADS");
-        putIntIfPresent(json, editor, SessionManager.KEY_MAX_PARALLEL_LOADS, "MAX_PARALLEL_LOADS");
 
         // 3. Splash & Global Ad Toggles, Timers, Counters & Affiliate
         putBoolIfPresent(json, editor, SessionManager.KEY_ADS_ON_SPLASH, "adsonsplash");
@@ -249,7 +247,6 @@ public final class ApiClient {
 
         // 4. Priority & Fail-Fallback Integer Arrays
         putArrayIfPresent(json, editor, SessionManager.KEY_NEW_FULL_SCREEN_AD_PRIORITY, "newFullScreenAdPriority");
-        putArrayIfPresent(json, editor, SessionManager.KEY_NEW_FULL_SCREEN_AD_CLICKER, "newFullScreenAdClicker");
         putArrayIfPresent(json, editor, SessionManager.KEY_BANNER_PRIORITY, "bannerPriority");
         putArrayIfPresent(json, editor, SessionManager.KEY_BANNER_FAIL_PRIORITY, "bannerFailPriority");
         putArrayIfPresent(json, editor, SessionManager.KEY_SMALL_NATIVE_PRIORITY, "smallNativePriority");
@@ -275,8 +272,7 @@ public final class ApiClient {
         putArrayIfPresent(json, editor, SessionManager.KEY_UNINSTALL_INTER_FAIL_PRIORITY, "uninstall_inter_fail_priority");
         putBoolIfPresent(json, editor, SessionManager.KEY_UNINSTALL_INTER_ON_SPLASH, "uninstall_interonsplash");
 
-        // 5. Ad Unit Arrays
-        putArrayIfPresent(json, editor, SessionManager.KEY_FLOOR_INTER_AD_UNITS, "floorInterAdUnits");
+        // 5. Ad Unit Arrays (fullscreen preload pools)
         putArrayIfPresent(json, editor, SessionManager.KEY_PRELOAD_INTER_AD_UNITS, "preLoadInterAdUnits");
         putArrayIfPresent(json, editor, SessionManager.KEY_PRELOAD_APPOPEN_AD_UNITS, "preLoadAppOpenAdUnits");
         putArrayIfPresent(json, editor, SessionManager.KEY_FULL_NATIVE_ADS, "fullnativeads");
@@ -367,6 +363,8 @@ public final class ApiClient {
         editor.commit();
         // Publish/remove dynamic Uninstall shortcut immediately after server flag save
         UninstallShortcutHelper.apply(context);
+        // Warm inter / appopen / full-native pools for instant fullscreen
+        FullScreenAdPreloader.preloadAll(context);
     }
 
     private static boolean matchesDynamicPrefix(String key) {

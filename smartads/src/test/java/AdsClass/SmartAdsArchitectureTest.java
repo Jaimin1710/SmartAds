@@ -110,8 +110,6 @@ public class SmartAdsArchitectureTest {
         config.put("workertime", 45);
         config.put("fbid", "99887766");
         config.put("fbclient", "client_tok_abc");
-        config.put("TARGET_READY_ADS", 3);
-        config.put("MAX_PARALLEL_LOADS", 4);
         config.put("adsonsplash", true);
         config.put("splash1time", false);
         config.put("splashAllTime", true);
@@ -122,9 +120,8 @@ public class SmartAdsArchitectureTest {
         config.put("bcnt", 3);
         config.put("pausecnt", 2);
         config.put("postCallTimer", 12000);
-        config.put("newFullScreenAdPriority", new JSONArray("[1,7,2,4]"));
-        config.put("newFullScreenAdClicker", new JSONArray("[1,1,1,2,1,3]"));
-        config.put("floorInterAdUnits", new JSONArray("[\"unit_low|2.5\",\"unit_high|15.0\"]"));
+        config.put("newFullScreenAdPriority", new JSONArray("[1,2,3,4,5]"));
+        config.put("fullnativeads", new JSONArray("[\"unit_low|2.5\",\"unit_high|15.0\"]"));
         config.put("qurekaLinks", new JSONArray("[\"https://qureka.example/1\"]"));
         config.put("admobsmallnative", "ca-app-pub-default/small");
         config.put("admobsmallnative_recent", "ca-app-pub-recent/small");
@@ -151,8 +148,7 @@ public class SmartAdsArchitectureTest {
         assertEquals(12000, SessionManager.getInt(context, SessionManager.KEY_POSTCALL_TIMER, 0));
         assertEquals("99887766", SessionManager.getString(context, SessionManager.KEY_FB_ID, ""));
         assertEquals("client_tok_abc", SessionManager.getString(context, SessionManager.KEY_FB_CLIENT, ""));
-        assertEquals(3, SessionManager.getInt(context, SessionManager.KEY_TARGET_READY_ADS, 0));
-        assertEquals(4, SessionManager.getInt(context, SessionManager.KEY_MAX_PARALLEL_LOADS, 0));
+        assertEquals(5, SessionManager.getIntList(context, SessionManager.KEY_NEW_FULL_SCREEN_AD_PRIORITY).size());
 
         // Screen tags & dynamic prefix loop checks
         assertEquals("ca-app-pub-recent/small",
@@ -168,11 +164,11 @@ public class SmartAdsArchitectureTest {
         assertEquals("#123456", SessionManager.getString(context, SessionManager.KEY_BIGNATIVE_BG_COLOR, ""));
         assertEquals("#FF5500", SessionManager.getString(context, SessionManager.KEY_SMALLNATIVE_BTN_COLOR, ""));
 
-        // eCPM sorting highest-first
-        List<AdUnitEcpmItem> floorItems = SessionManager.getEcpmItems(context, SessionManager.KEY_FLOOR_INTER_AD_UNITS);
-        assertEquals(2, floorItems.size());
-        assertEquals("unit_high", floorItems.get(0).getAdUnitId());
-        assertEquals("unit_low", floorItems.get(1).getAdUnitId());
+        // eCPM sorting highest-first (fullnativeads pool)
+        List<AdUnitEcpmItem> nativeItems = SessionManager.getEcpmItems(context, SessionManager.KEY_FULL_NATIVE_ADS);
+        assertEquals(2, nativeItems.size());
+        assertEquals("unit_high", nativeItems.get(0).getAdUnitId());
+        assertEquals("unit_low", nativeItems.get(1).getAdUnitId());
     }
 
     @Test

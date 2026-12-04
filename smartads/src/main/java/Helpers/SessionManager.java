@@ -45,8 +45,6 @@ public final class SessionManager {
     // Facebook SDK & Parallel Queue Config
     public static final String KEY_FB_ID = "fbid";
     public static final String KEY_FB_CLIENT = "fbclient";
-    public static final String KEY_TARGET_READY_ADS = "TARGET_READY_ADS";
-    public static final String KEY_MAX_PARALLEL_LOADS = "MAX_PARALLEL_LOADS";
 
     // Splash & Global Ad Toggles, Timers, Counters & Affiliate
     public static final String KEY_ADS_ON_SPLASH = "adsonsplash";
@@ -81,7 +79,6 @@ public final class SessionManager {
 
     // Priority & Fail-Fallback Integer Arrays
     public static final String KEY_NEW_FULL_SCREEN_AD_PRIORITY = "newFullScreenAdPriority";
-    public static final String KEY_NEW_FULL_SCREEN_AD_CLICKER = "newFullScreenAdClicker";
     public static final String KEY_BANNER_PRIORITY = "bannerPriority";
     public static final String KEY_BANNER_FAIL_PRIORITY = "bannerFailPriority";
     public static final String KEY_SMALL_NATIVE_PRIORITY = "smallNativePriority";
@@ -105,7 +102,6 @@ public final class SessionManager {
     public static final String KEY_UNINSTALL_INTER_ON_SPLASH = "uninstall_interonsplash";
 
     // Ad Unit Arrays
-    public static final String KEY_FLOOR_INTER_AD_UNITS = "floorInterAdUnits";
     public static final String KEY_PRELOAD_INTER_AD_UNITS = "preLoadInterAdUnits";
     public static final String KEY_PRELOAD_APPOPEN_AD_UNITS = "preLoadAppOpenAdUnits";
     public static final String KEY_FULL_NATIVE_ADS = "fullnativeads";
@@ -482,8 +478,6 @@ public final class SessionManager {
         model.workerTimeMinutes = getInt(context, KEY_WORKER_TIME, 60);
         model.fbId = getString(context, KEY_FB_ID, "");
         model.fbClientToken = getString(context, KEY_FB_CLIENT, "");
-        model.targetReadyAds = Math.max(1, getInt(context, KEY_TARGET_READY_ADS, 2));
-        model.maxParallelLoads = Math.max(1, getInt(context, KEY_MAX_PARALLEL_LOADS, 3));
         model.adsOnSplash = getBoolean(context, KEY_ADS_ON_SPLASH, true);
         model.splash1Time = getBoolean(context, KEY_SPLASH_1_TIME, false);
         model.splashAllTime = getBoolean(context, KEY_SPLASH_ALL_TIME, true);

@@ -13,8 +13,6 @@ import com.smartads.sdk.R;
 
 import org.json.JSONObject;
 
-import java.util.List;
-
 import Helpers.AdUtils;
 import Helpers.InstallReferrerHelper;
 import Helpers.LaunchRouteHelper;
@@ -153,17 +151,8 @@ public class SplashActivity extends AppCompatActivity {
         // Reschedule background refresh from latest workertime (minutes)
         AdConfigWorker.scheduleNextSync(appContext, false);
 
-        List<Integer> priorities = SessionManager.getIntList(
-                appContext, SessionManager.KEY_NEW_FULL_SCREEN_AD_PRIORITY);
-        if (priorities.contains(1) || priorities.contains(7)) {
-            ParallelPriorityInterstitialManager.getInstance(appContext).fillQueue();
-        }
-        if (priorities.contains(3) || priorities.contains(9)) {
-            ParallelPriorityAppOpenManager.getInstance(appContext).fillQueue();
-        }
-        if (priorities.contains(2)) {
-            ParallelPriorityNativeManager.getInstance(appContext).fillQueue();
-        }
+        // Warm inter + appopen + full-native for instant fullscreen/splash
+        FullScreenAdPreloader.preloadAll(appContext);
 
         CheckAndShow();
     }

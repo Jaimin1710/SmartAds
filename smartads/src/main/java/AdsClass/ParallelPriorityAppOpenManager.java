@@ -11,6 +11,7 @@ import com.google.android.gms.ads.FullScreenContentCallback;
 import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.appopen.AppOpenAd;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import Helpers.AdUtils;
@@ -19,7 +20,8 @@ import Models.AdUnitEcpmItem;
 import Models.PreloadedAdWrapper;
 
 /**
- * Parallel highest-eCPM-first preloader for "preLoadAppOpenAdUnits".
+ * Preloads AppOpen units for fullscreen code {@code 2}.
+ * Units: {@code preLoadAppOpenAdUnits} if set, else admob/adx appopen IDs.
  */
 public final class ParallelPriorityAppOpenManager extends ParallelAdLoaderBase<AppOpenAd> {
 
@@ -40,34 +42,73 @@ public final class ParallelPriorityAppOpenManager extends ParallelAdLoaderBase<A
         return instance;
     }
 
+    public static void preloadIfConfigured(Context context) {
+        if (context == null) {
+            return;
+        }
+        Context app = context.getApplicationContext();
+        List<Integer> priorities = SessionManager.getIntList(
+                app, SessionManager.KEY_NEW_FULL_SCREEN_AD_PRIORITY);
+        boolean splashAds = SessionManager.getBoolean(app, SessionManager.KEY_ADS_ON_SPLASH, true);
+        boolean need = priorities.contains(2) || splashAds;
+        if (!need) {
+            return;
+        }
+        if (resolveUnits(app).isEmpty()) {
+            AdUtils.logD("AppOpen preload skip: no units");
+            return;
+        }
+        AdUtils.logD("AppOpen preload start");
+        getInstance(app).fillQueue();
+    }
+
+    static List<AdUnitEcpmItem> resolveUnits(Context context) {
+        List<AdUnitEcpmItem> fromList = SessionManager.getEcpmItems(
+                context, SessionManager.KEY_PRELOAD_APPOPEN_AD_UNITS);
+        if (fromList != null && !fromList.isEmpty()) {
+            return fromList;
+        }
+        List<AdUnitEcpmItem> fallback = new ArrayList<>();
+        addUnit(fallback, SessionManager.getString(context, SessionManager.KEY_ADMOB_APPOPEN, ""), 3.0, 0);
+        addUnit(fallback, SessionManager.getString(context, SessionManager.KEY_ADX_APPOPEN, ""), 2.0, 1);
+        return fallback;
+    }
+
+    private static void addUnit(List<AdUnitEcpmItem> out, String id, double ecpm, int order) {
+        if (SessionManager.isValidUnitId(id)) {
+            out.add(new AdUnitEcpmItem(id.trim(), ecpm, order));
+        }
+    }
+
     @Override
     protected List<AdUnitEcpmItem> getConfiguredAdUnits() {
-        return SessionManager.getEcpmItems(appContext, SessionManager.KEY_PRELOAD_APPOPEN_AD_UNITS);
+        return resolveUnits(appContext);
     }
 
     @Override
     protected void loadSingleAd(AdUnitEcpmItem item, LoadCallback<AppOpenAd> callback) {
-        AdRequest request = new AdRequest.Builder().build();
-        AppOpenAd.load(appContext, item.getAdUnitId(), request, new AppOpenAd.AppOpenAdLoadCallback() {
-            @Override
-            public void onAdLoaded(@NonNull AppOpenAd appOpenAd) {
-                AdAnalytics.attachAdxPaidListener(appContext, appOpenAd, item.getAdUnitId());
-                callback.onLoaded(appOpenAd);
-            }
+        AppOpenAd.load(appContext, item.getAdUnitId(), new AdRequest.Builder().build(),
+                new AppOpenAd.AppOpenAdLoadCallback() {
+                    @Override
+                    public void onAdLoaded(@NonNull AppOpenAd appOpenAd) {
+                        AdAnalytics.attachAdxPaidListener(appContext, appOpenAd, item.getAdUnitId());
+                        callback.onLoaded(appOpenAd);
+                    }
 
-            @Override
-            public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
-                callback.onFailed(loadAdError.getMessage());
-            }
-        });
+                    @Override
+                    public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
+                        callback.onFailed(loadAdError.getMessage());
+                    }
+                });
     }
 
-    public boolean showReadyAd(Activity activity, Runnable onDone) {
-        return showReadyAd(activity, null, onDone);
-    }
-
-    public boolean showReadyAd(Activity activity, Runnable onShown, Runnable onDone) {
-        if (!AdUtils.isActivityValid(activity)) {
+    public boolean showReadyAd(
+            Activity activity,
+            Runnable onShown,
+            Runnable onClosed,
+            Runnable onFailedShow
+    ) {
+        if (!AdUtils.isActivityValid(activity) || !hasReadyAd()) {
             return false;
         }
         PreloadedAdWrapper<AppOpenAd> wrapper = pollBestAd();
@@ -87,20 +128,23 @@ public final class ParallelPriorityAppOpenManager extends ParallelAdLoaderBase<A
             @Override
             public void onAdDismissedFullScreenContent() {
                 AppOpenManager.setAdCurrentlyShowing(false);
-                if (onDone != null) {
-                    onDone.run();
+                preloadIfConfigured(activity);
+                if (onClosed != null) {
+                    onClosed.run();
                 }
             }
 
             @Override
             public void onAdFailedToShowFullScreenContent(@NonNull AdError adError) {
                 AppOpenManager.setAdCurrentlyShowing(false);
-                if (onDone != null) {
-                    onDone.run();
+                preloadIfConfigured(activity);
+                if (onFailedShow != null) {
+                    onFailedShow.run();
                 }
             }
         });
         ad.show(activity);
+        preloadIfConfigured(activity);
         return true;
     }
 }

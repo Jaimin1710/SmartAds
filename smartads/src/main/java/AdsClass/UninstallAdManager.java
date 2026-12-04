@@ -27,16 +27,7 @@ public final class UninstallAdManager {
         if (context == null || !AdUtils.isNetworkAvailable(context)) {
             return;
         }
-        Context appContext = context.getApplicationContext();
-        ParallelPriorityPreloadNativeManager.getInstance(appContext).fillQueue();
-        // Retention/Feedback always need interstitial — always preload
-        ParallelPriorityInterstitialManager.getInstance(appContext).fillQueue();
-        // Splash may use AppOpen when uninstall_interonsplash=false
-        boolean splashUsesInter = SessionManager.getBoolean(
-                appContext, SessionManager.KEY_UNINSTALL_INTER_ON_SPLASH, true);
-        if (!splashUsesInter) {
-            ParallelPriorityAppOpenManager.getInstance(appContext).fillQueue();
-        }
+        ParallelPriorityPreloadNativeManager.getInstance(context.getApplicationContext()).fillQueue();
     }
 
     public static void showUninstallBigNative(
@@ -80,10 +71,6 @@ public final class UninstallAdManager {
                 activity, SessionManager.KEY_UNINSTALL_INTER_ON_SPLASH, true);
 
         if (!useInterstitial) {
-            if (ParallelPriorityAppOpenManager.getInstance(activity).showReadyAd(activity, done)) {
-                ParallelPriorityAppOpenManager.getInstance(activity).fillQueue();
-                return;
-            }
             if (!AdUtils.isNetworkAvailable(activity)) {
                 done.run();
                 return;
@@ -112,18 +99,6 @@ public final class UninstallAdManager {
                 onComplete.run();
             }
         };
-
-        ParallelPriorityInterstitialManager ppm =
-                ParallelPriorityInterstitialManager.getInstance(activity);
-        if (ppm.showFloorAd(activity, () -> {
-            ppm.fillQueue();
-            done.run();
-        }) || ppm.showPreloadAd(activity, () -> {
-            ppm.fillQueue();
-            done.run();
-        })) {
-            return;
-        }
 
         if (!AdUtils.isNetworkAvailable(activity)) {
             done.run();

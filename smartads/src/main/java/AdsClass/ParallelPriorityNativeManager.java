@@ -13,13 +13,14 @@ import com.google.android.gms.ads.nativead.NativeAd;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import Helpers.AdUtils;
 import Helpers.SessionManager;
 import Models.AdUnitEcpmItem;
 import Models.PreloadedAdWrapper;
 
 /**
  * Parallel highest-eCPM-first NativeAd preloader for "fullnativeads",
- * consumed by FullNativeScreen.
+ * consumed by FullNativeScreen when {@code newFullScreenAdPriority} contains {@code 3}.
  */
 public final class ParallelPriorityNativeManager extends ParallelAdLoaderBase<NativeAd> {
 
@@ -38,6 +39,30 @@ public final class ParallelPriorityNativeManager extends ParallelAdLoaderBase<Na
             }
         }
         return instance;
+    }
+
+    /**
+     * If fullscreen rotate includes code 3 and {@code fullnativeads} has units,
+     * keep the pool filled so click can open FullNativeScreen instantly.
+     */
+    public static void preloadIfConfigured(Context context) {
+        if (context == null) {
+            return;
+        }
+        Context appContext = context.getApplicationContext();
+        List<Integer> priorities = SessionManager.getIntList(
+                appContext, SessionManager.KEY_NEW_FULL_SCREEN_AD_PRIORITY);
+        if (!priorities.contains(3)) {
+            return;
+        }
+        List<AdUnitEcpmItem> units = SessionManager.getEcpmItems(
+                appContext, SessionManager.KEY_FULL_NATIVE_ADS);
+        if (units.isEmpty()) {
+            AdUtils.logD("FullNative preload skip: fullnativeads empty");
+            return;
+        }
+        AdUtils.logD("FullNative preload start units=" + units.size());
+        getInstance(appContext).fillQueue();
     }
 
     @Override
@@ -86,6 +111,8 @@ public final class ParallelPriorityNativeManager extends ParallelAdLoaderBase<Na
 
     public NativeAd consumeReadyNativeAd() {
         PreloadedAdWrapper<NativeAd> wrapper = pollBestAd();
+        // Refill immediately after consume so next fullscreen click stays instant
+        preloadIfConfigured(appContext);
         return wrapper != null ? wrapper.getAd() : null;
     }
 }

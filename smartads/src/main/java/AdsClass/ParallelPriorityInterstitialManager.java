@@ -12,6 +12,7 @@ import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.interstitial.InterstitialAd;
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import Helpers.AdUtils;
@@ -20,20 +21,15 @@ import Models.AdUnitEcpmItem;
 import Models.PreloadedAdWrapper;
 
 /**
- * Parallel highest-eCPM-first preloader for Interstitial ad unit lists
- * ("floorInterAdUnits" and "preLoadInterAdUnits").
+ * Preloads interstitial units for fullscreen code {@code 1}.
+ * Units: {@code preLoadInterAdUnits} if set, else admob/adx/fb interstitial IDs.
  */
-public final class ParallelPriorityInterstitialManager {
+public final class ParallelPriorityInterstitialManager extends ParallelAdLoaderBase<InterstitialAd> {
 
     private static volatile ParallelPriorityInterstitialManager instance;
 
-    private final InterstitialPoolLoader floorPool;
-    private final InterstitialPoolLoader preloadPool;
-
     private ParallelPriorityInterstitialManager(Context context) {
-        Context appContext = context.getApplicationContext();
-        this.floorPool = new InterstitialPoolLoader(appContext, SessionManager.KEY_FLOOR_INTER_AD_UNITS);
-        this.preloadPool = new InterstitialPoolLoader(appContext, SessionManager.KEY_PRELOAD_INTER_AD_UNITS);
+        super(context);
     }
 
     public static ParallelPriorityInterstitialManager getInstance(Context context) {
@@ -47,53 +43,81 @@ public final class ParallelPriorityInterstitialManager {
         return instance;
     }
 
-    public void fillQueue() {
-        floorPool.fillQueue();
-        preloadPool.fillQueue();
+    public static void preloadIfConfigured(Context context) {
+        if (context == null) {
+            return;
+        }
+        Context app = context.getApplicationContext();
+        List<Integer> priorities = SessionManager.getIntList(
+                app, SessionManager.KEY_NEW_FULL_SCREEN_AD_PRIORITY);
+        boolean splashAds = SessionManager.getBoolean(app, SessionManager.KEY_ADS_ON_SPLASH, true);
+        boolean need = priorities.contains(1) || splashAds;
+        if (!need) {
+            return;
+        }
+        if (resolveUnits(app).isEmpty()) {
+            AdUtils.logD("Inter preload skip: no units");
+            return;
+        }
+        AdUtils.logD("Inter preload start");
+        getInstance(app).fillQueue();
     }
 
-    public void fillFloorQueue() {
-        floorPool.fillQueue();
+    static List<AdUnitEcpmItem> resolveUnits(Context context) {
+        List<AdUnitEcpmItem> fromList = SessionManager.getEcpmItems(
+                context, SessionManager.KEY_PRELOAD_INTER_AD_UNITS);
+        if (fromList != null && !fromList.isEmpty()) {
+            return fromList;
+        }
+        List<AdUnitEcpmItem> fallback = new ArrayList<>();
+        addUnit(fallback, SessionManager.getString(context, SessionManager.KEY_ADMOB_INTER, ""), 3.0, 0);
+        addUnit(fallback, SessionManager.getString(context, SessionManager.KEY_ADX_INTER, ""), 2.0, 1);
+        addUnit(fallback, SessionManager.getString(context, SessionManager.KEY_FB_INTER, ""), 1.0, 2);
+        return fallback;
     }
 
-    public void fillPreloadQueue() {
-        preloadPool.fillQueue();
+    private static void addUnit(List<AdUnitEcpmItem> out, String id, double ecpm, int order) {
+        if (SessionManager.isValidUnitId(id)) {
+            out.add(new AdUnitEcpmItem(id.trim(), ecpm, order));
+        }
     }
 
-    public boolean hasReadyFloorAd() {
-        return floorPool.hasReadyAd();
+    @Override
+    protected List<AdUnitEcpmItem> getConfiguredAdUnits() {
+        return resolveUnits(appContext);
     }
 
-    public boolean hasReadyPreloadAd() {
-        return preloadPool.hasReadyAd();
+    @Override
+    protected void loadSingleAd(AdUnitEcpmItem item, LoadCallback<InterstitialAd> callback) {
+        InterstitialAd.load(appContext, item.getAdUnitId(), new AdRequest.Builder().build(),
+                new InterstitialAdLoadCallback() {
+                    @Override
+                    public void onAdLoaded(@NonNull InterstitialAd interstitialAd) {
+                        AdAnalytics.attachAdxPaidListener(appContext, interstitialAd, item.getAdUnitId());
+                        callback.onLoaded(interstitialAd);
+                    }
+
+                    @Override
+                    public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
+                        callback.onFailed(loadAdError.getMessage());
+                    }
+                });
     }
 
-    public boolean showFloorAd(Activity activity, Runnable onDone) {
-        return showFloorAd(activity, null, onDone);
-    }
-
-    public boolean showFloorAd(Activity activity, Runnable onShown, Runnable onDone) {
-        return showFromPool(floorPool, activity, onShown, onDone);
-    }
-
-    public boolean showPreloadAd(Activity activity, Runnable onDone) {
-        return showPreloadAd(activity, null, onDone);
-    }
-
-    public boolean showPreloadAd(Activity activity, Runnable onShown, Runnable onDone) {
-        return showFromPool(preloadPool, activity, onShown, onDone);
-    }
-
-    private boolean showFromPool(
-            InterstitialPoolLoader pool,
+    /**
+     * @param onClosed user dismissed after successful show
+     * @param onFailedShow failed to present — caller should try next format / live load
+     */
+    public boolean showReadyAd(
             Activity activity,
             Runnable onShown,
-            Runnable onDone
+            Runnable onClosed,
+            Runnable onFailedShow
     ) {
-        if (!AdUtils.isActivityValid(activity)) {
+        if (!AdUtils.isActivityValid(activity) || !hasReadyAd()) {
             return false;
         }
-        PreloadedAdWrapper<InterstitialAd> wrapper = pool.pollBestAd();
+        PreloadedAdWrapper<InterstitialAd> wrapper = pollBestAd();
         if (wrapper == null || wrapper.getAd() == null) {
             return false;
         }
@@ -110,51 +134,23 @@ public final class ParallelPriorityInterstitialManager {
             @Override
             public void onAdDismissedFullScreenContent() {
                 AppOpenManager.setAdCurrentlyShowing(false);
-                if (onDone != null) {
-                    onDone.run();
+                preloadIfConfigured(activity);
+                if (onClosed != null) {
+                    onClosed.run();
                 }
             }
 
             @Override
             public void onAdFailedToShowFullScreenContent(@NonNull AdError adError) {
                 AppOpenManager.setAdCurrentlyShowing(false);
-                if (onDone != null) {
-                    onDone.run();
+                preloadIfConfigured(activity);
+                if (onFailedShow != null) {
+                    onFailedShow.run();
                 }
             }
         });
         ad.show(activity);
+        preloadIfConfigured(activity);
         return true;
-    }
-
-    private static final class InterstitialPoolLoader extends ParallelAdLoaderBase<InterstitialAd> {
-        private final String unitsPrefKey;
-
-        InterstitialPoolLoader(Context context, String unitsPrefKey) {
-            super(context);
-            this.unitsPrefKey = unitsPrefKey;
-        }
-
-        @Override
-        protected List<AdUnitEcpmItem> getConfiguredAdUnits() {
-            return SessionManager.getEcpmItems(appContext, unitsPrefKey);
-        }
-
-        @Override
-        protected void loadSingleAd(AdUnitEcpmItem item, LoadCallback<InterstitialAd> callback) {
-            AdRequest request = new AdRequest.Builder().build();
-            InterstitialAd.load(appContext, item.getAdUnitId(), request, new InterstitialAdLoadCallback() {
-                @Override
-                public void onAdLoaded(@NonNull InterstitialAd interstitialAd) {
-                    AdAnalytics.attachAdxPaidListener(appContext, interstitialAd, item.getAdUnitId());
-                    callback.onLoaded(interstitialAd);
-                }
-
-                @Override
-                public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
-                    callback.onFailed(loadAdError.getMessage());
-                }
-            });
-        }
     }
 }

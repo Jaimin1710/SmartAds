@@ -24,8 +24,6 @@ $config = [
         // ===== Facebook SDK =====
         'fbid' => 'YOUR_FB_APP_ID',
         'fbclient' => 'YOUR_FB_CLIENT_TOKEN',
-        'TARGET_READY_ADS' => 2,
-        'MAX_PARALLEL_LOADS' => 3,
 
         // ===== Splash / global toggles =====
         'adsonsplash' => true,
@@ -36,6 +34,7 @@ $config = [
         'interonsplash' => true,
         'onback' => true,
         'onresume' => true,
+        // Gate: 1 = every click attempts ad (max show-rate)
         'intercnt' => 1,
         'bcnt' => 1,
         'qintercnt' => 1,
@@ -60,21 +59,22 @@ $config = [
         'iscustomtabextraads' => false,
         'affilateadlink' => '',
 
-        // ===== Priority =====
-        'newFullScreenAdPriority' => [1, 7, 3],
-        'newFullScreenAdClicker' => [1, 1, 1, 2, 1, 3],
+        // ===== Fullscreen: rotate start, WATERFALL until one shows. Codes:
+        // 1=Interstitial, 2=AppOpen, 3=FullNative, 4=Qureka CustomTab, 5=Rewarded
+        'newFullScreenAdPriority' => [1, 2, 3],
         'bannerPriority' => [1, 5],
         'bannerFailPriority' => [1],
         'smallNativePriority' => [1, 2],
         'smallNativeFailPriority' => [1],
         'bigNativePriority' => [1, 2],
         'bigNativeFailPriority' => [1],
-        // interstitialPriority codes: 1=AdMob, 2=AdX, 3=TradPlus/FB (7 also accepted as TradPlus)
+        // Format fail chains (used inside each code above)
+        // interstitial/appopen/rewarded: 1=AdMob, 2=AdX, 3=TradPlus
         'interstitialPriority' => [1, 2, 3],
         'interstitialFailPriority' => [1, 2],
-        'rewardedPriority' => [1],
-        'rewardedFailPriority' => [1],
-        'appOpenPriority' => [1, 3],
+        'rewardedPriority' => [1, 2, 3],
+        'rewardedFailPriority' => [1, 2],
+        'appOpenPriority' => [1, 2],
         'appOpenFailPriority' => [1],
         'extraadsPriority' => [1],
         'postcall_priority' => [1],
@@ -87,7 +87,7 @@ $config = [
         // ONLY UninstallSplash: true=Interstitial, false=AppOpen. Retention/Feedback always use uninstall_inter_priority
         'uninstall_interonsplash' => true,
 
-        'floorInterAdUnits' => [],
+        // Fullscreen PRELOAD pools (empty → uses single admob/adx/fb unit IDs)
         'preLoadInterAdUnits' => [],
         'preLoadAppOpenAdUnits' => [],
         'fullnativeads' => [],

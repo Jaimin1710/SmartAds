@@ -116,6 +116,7 @@ public class AppApplicationClass extends Application {
             initCoreManagers(appContext);
             initFacebookSdkFromCachedJson(appContext);
             ParallelPriorityPreloadNativeManager.getInstance(appContext).fillQueue();
+            FullScreenAdPreloader.preloadAll(appContext);
         }, DEFERRED_POST_SPLASH_DELAY_MS);
     }
 
@@ -156,11 +157,8 @@ public class AppApplicationClass extends Application {
             AdAnalytics.initGlobalTradPlusListener(appContext);
         }
 
-        // Ensure parallel priority manager singletons are instantiated and primed
-        ParallelPriorityInterstitialManager.getInstance(appContext);
-        ParallelPriorityAppOpenManager.getInstance(appContext);
-        ParallelPriorityNativeManager.getInstance(appContext);
         ParallelPriorityPreloadNativeManager.getInstance(appContext);
+        FullScreenAdPreloader.preloadAll(appContext);
     }
 
     public static void initFacebookSdkFromCachedJson(Context context) {

@@ -12,18 +12,18 @@ import java.util.PriorityQueue;
 import java.util.Set;
 
 import Helpers.AdUtils;
-import Helpers.SessionManager;
 import Models.AdUnitEcpmItem;
 import Models.PreloadedAdWrapper;
 
 /**
- * Shared highest-eCPM-first parallel ad preloading engine used by Interstitial, AppOpen,
- * Full-Screen Native, and Big Native preloaders.
- * Respects TARGET_READY_ADS, MAX_PARALLEL_LOADS, 55-minute ad expiration, and 2-second cycle retry.
+ * Shared highest-eCPM-first parallel preloader for Inter / AppOpen / Full-Native pools.
+ * Fixed pool size (no server TARGET_READY_ADS / MAX_PARALLEL_LOADS).
  */
 public abstract class ParallelAdLoaderBase<T> {
 
     private static final long CYCLE_FAIL_RETRY_DELAY_MS = 2000L;
+    private static final int DEFAULT_TARGET_READY_ADS = 2;
+    private static final int DEFAULT_MAX_PARALLEL_LOADS = 3;
 
     public interface LoadCallback<T> {
         void onLoaded(T ad);
@@ -53,11 +53,11 @@ public abstract class ParallelAdLoaderBase<T> {
     }
 
     protected int getTargetReadyAds() {
-        return Math.max(1, SessionManager.getInt(appContext, SessionManager.KEY_TARGET_READY_ADS, 2));
+        return DEFAULT_TARGET_READY_ADS;
     }
 
     protected int getMaxParallelLoads() {
-        return Math.max(1, SessionManager.getInt(appContext, SessionManager.KEY_MAX_PARALLEL_LOADS, 3));
+        return DEFAULT_MAX_PARALLEL_LOADS;
     }
 
     public synchronized void fillQueue() {

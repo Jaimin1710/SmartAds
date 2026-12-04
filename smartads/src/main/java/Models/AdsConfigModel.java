@@ -12,8 +12,6 @@ public class AdsConfigModel {
     public int workerTimeMinutes;
     public String fbId;
     public String fbClientToken;
-    public int targetReadyAds;
-    public int maxParallelLoads;
     public boolean adsOnSplash;
     public boolean splash1Time;
     public boolean splashAllTime;

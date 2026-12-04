@@ -5,11 +5,8 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.text.TextUtils;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import Helpers.AdUtils;
@@ -17,9 +14,11 @@ import Helpers.FullScreenLoadingDialog;
 import Helpers.SessionManager;
 
 /**
- * Central Ads Facade orchestrating Splash ads, Forward full-screen ads (ShowFullScreenAd),
- * Back-navigation full-screen ads (ShowBCBAd), cooldown/click throttling, loading dialogs,
- * and full-screen priority dispatch codes 1-12.
+ * Splash + fullscreen facade.
+ * <p>
+ * Fullscreen: gated by {@code intercnt}/{@code bcnt}, then waterfall
+ * {@code newFullScreenAdPriority} from rotating start index until one format shows
+ * (or all fail). Codes: 1=Inter, 2=AppOpen, 3=FullNative, 4=Qureka CT, 5=Rewarded.
  */
 public final class AdsHandler {
 
@@ -27,7 +26,6 @@ public final class AdsHandler {
     private static int backClickCount = 0;
     private static long lastFullScreenAdTimeMs = 0L;
     private static int rotationCursor = 0;
-    private static final Map<Integer, Integer> CODE_CADENCE_COUNTERS = new HashMap<>();
 
     private AdsHandler() {
     }
@@ -63,19 +61,17 @@ public final class AdsHandler {
             return;
         }
 
+        // Start load IMMEDIATELY (no pre-delay) — waiting before request kills show-rate.
+        // Optional loading dialog while waterfall runs; dismissed when host onComplete fires.
         boolean showDialog = SessionManager.getBoolean(activity, SessionManager.KEY_SHOW_AD_DIALOG, false);
-        long delayMs = Math.max(0L, SessionManager.getLong(activity, SessionManager.KEY_TIME_SHOW_AD, 500L));
-
-        if (showDialog && delayMs > 0L) {
-            FullScreenLoadingDialog dialog = FullScreenLoadingDialog.showSafe(
-                    activity, activity.getString(com.smartads.sdk.R.string.sa_ad_loading));
-            new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                FullScreenLoadingDialog.dismissSafe(dialog, activity);
-                dispatchFullScreenPriorityList(activity, onComplete);
-            }, delayMs);
-        } else {
-            dispatchFullScreenPriorityList(activity, onComplete);
-        }
+        final FullScreenLoadingDialog dialog = showDialog
+                ? FullScreenLoadingDialog.showSafe(
+                activity, activity.getString(com.smartads.sdk.R.string.sa_ad_loading))
+                : null;
+        dispatchFullScreenPriorityList(activity, () -> {
+            FullScreenLoadingDialog.dismissSafe(dialog, activity);
+            runSafe(onComplete);
+        });
     }
 
     private static boolean shouldShowByGate(Context context, boolean isBack) {
@@ -87,16 +83,16 @@ public final class AdsHandler {
             }
             long now = SystemClock.elapsedRealtime();
             return (now - lastFullScreenAdTimeMs) >= cooldownMs;
-        } else {
-            int interval = isBack
-                    ? SessionManager.getInt(context, SessionManager.KEY_B_CNT, 1)
-                    : SessionManager.getInt(context, SessionManager.KEY_INTER_CNT, 1);
-            if (interval <= 0) {
-                return false;
-            }
-            int count = isBack ? (++backClickCount) : (++forwardClickCount);
-            return (count % interval) == 0;
         }
+        // intercnt/bcnt: <=0 treated as 1 → every click attempts an ad (max show rate)
+        int interval = isBack
+                ? SessionManager.getInt(context, SessionManager.KEY_B_CNT, 1)
+                : SessionManager.getInt(context, SessionManager.KEY_INTER_CNT, 1);
+        if (interval <= 0) {
+            interval = 1;
+        }
+        int count = isBack ? (++backClickCount) : (++forwardClickCount);
+        return (count % interval) == 0;
     }
 
     /**
@@ -198,54 +194,84 @@ public final class AdsHandler {
             return;
         }
         if (interOnSplash) {
-            ParallelPriorityInterstitialManager ppm =
-                    ParallelPriorityInterstitialManager.getInstance(activity);
-            if (ppm.hasReadyPreloadAd()
-                    && ppm.showPreloadAd(activity, onAdShown, onAdClosedOrFailed)) {
-                AdUtils.logD("SplashAd showing preload interstitial");
-                return;
-            }
-            if (ppm.hasReadyFloorAd()
-                    && ppm.showFloorAd(activity, onAdShown, onAdClosedOrFailed)) {
-                AdUtils.logD("SplashAd showing floor interstitial");
-                return;
-            }
-            AdUtils.logD("SplashAd live interstitial loadAndShow");
-            InterstitialAdManager.loadAndShow(activity, new InterstitialAdManager.Callback() {
-                @Override
-                public void onAdShown() {
-                    onAdShown.run();
-                }
-
-                @Override
-                public void onComplete(boolean adShown) {
-                    // true = user closed; false = never shown / all failed
-                    onAdClosedOrFailed.run();
-                }
-            });
+            AdUtils.logD("SplashAd primary=inter (preload→live), fallback=appopen");
+            showInterPreloadOrLive(activity, onAdShown, () -> onAdClosedOrFailed.run(),
+                    () -> showAppOpenPreloadOrLive(activity, onAdShown, onAdClosedOrFailed, onAdClosedOrFailed));
         } else {
-            ParallelPriorityAppOpenManager aom =
-                    ParallelPriorityAppOpenManager.getInstance(activity);
-            if (aom.hasReadyAd()
-                    && aom.showReadyAd(activity, onAdShown, onAdClosedOrFailed)) {
-                AdUtils.logD("SplashAd showing preload app-open");
-                return;
-            }
-            AdUtils.logD("SplashAd live app-open loadAndShow");
-            AppOpenAdFormatManager.loadAndShow(activity, new AppOpenAdFormatManager.Callback() {
-                @Override
-                public void onAdShown() {
-                    onAdShown.run();
-                }
-
-                @Override
-                public void onComplete(boolean adShown) {
-                    onAdClosedOrFailed.run();
-                }
-            });
+            AdUtils.logD("SplashAd primary=appopen (preload→live), fallback=inter");
+            showAppOpenPreloadOrLive(activity, onAdShown, () -> onAdClosedOrFailed.run(),
+                    () -> showInterPreloadOrLive(activity, onAdShown, onAdClosedOrFailed, onAdClosedOrFailed));
         }
     }
 
+    private static void showInterPreloadOrLive(
+            Activity activity,
+            Runnable onAdShown,
+            Runnable onClosed,
+            Runnable onFailed
+    ) {
+        if (ParallelPriorityInterstitialManager.getInstance(activity)
+                .showReadyAd(activity, onAdShown, onClosed, onFailed)) {
+            AdUtils.logD("Showing PRELOADED interstitial");
+            return;
+        }
+        AdUtils.logD("Inter preload miss — live load");
+        ParallelPriorityInterstitialManager.preloadIfConfigured(activity);
+        InterstitialAdManager.loadAndShow(activity, new InterstitialAdManager.Callback() {
+            @Override
+            public void onAdShown() {
+                if (onAdShown != null) {
+                    onAdShown.run();
+                }
+            }
+
+            @Override
+            public void onComplete(boolean adShown) {
+                if (adShown) {
+                    onClosed.run();
+                } else {
+                    onFailed.run();
+                }
+            }
+        });
+    }
+
+    private static void showAppOpenPreloadOrLive(
+            Activity activity,
+            Runnable onAdShown,
+            Runnable onClosed,
+            Runnable onFailed
+    ) {
+        if (ParallelPriorityAppOpenManager.getInstance(activity)
+                .showReadyAd(activity, onAdShown, onClosed, onFailed)) {
+            AdUtils.logD("Showing PRELOADED appopen");
+            return;
+        }
+        AdUtils.logD("AppOpen preload miss — live load");
+        ParallelPriorityAppOpenManager.preloadIfConfigured(activity);
+        AppOpenAdFormatManager.loadAndShow(activity, new AppOpenAdFormatManager.Callback() {
+            @Override
+            public void onAdShown() {
+                if (onAdShown != null) {
+                    onAdShown.run();
+                }
+            }
+
+            @Override
+            public void onComplete(boolean adShown) {
+                if (adShown) {
+                    onClosed.run();
+                } else {
+                    onFailed.run();
+                }
+            }
+        });
+    }
+
+    /**
+     * Rotate start index each click, then waterfall through the full list until one shows.
+     * That keeps order fair while maximizing show-rate on every gated click.
+     */
     private static void dispatchFullScreenPriorityList(Activity activity, Runnable onComplete) {
         if (!AdUtils.isActivityValid(activity)) {
             runSafe(onComplete);
@@ -254,77 +280,57 @@ public final class AdsHandler {
         List<Integer> priorities = SessionManager.getIntList(
                 activity, SessionManager.KEY_NEW_FULL_SCREEN_AD_PRIORITY);
         if (priorities.isEmpty()) {
-            // Fallback to live interstitial when priority array is absent
-            InterstitialAdManager.loadAndShow(activity, shown -> {
-                if (shown) {
-                    lastFullScreenAdTimeMs = SystemClock.elapsedRealtime();
-                }
-                runSafe(onComplete);
-            });
+            // Default: preloaded inter → preloaded appopen → live fallbacks inside helpers
+            showInterPreloadOrLive(activity, null,
+                    () -> {
+                        lastFullScreenAdTimeMs = SystemClock.elapsedRealtime();
+                        runSafe(onComplete);
+                    },
+                    () -> showAppOpenPreloadOrLive(activity, null,
+                            () -> {
+                                lastFullScreenAdTimeMs = SystemClock.elapsedRealtime();
+                                runSafe(onComplete);
+                            },
+                            onComplete));
             return;
         }
 
-        List<Integer> clickers = SessionManager.getIntList(
-                activity, SessionManager.KEY_NEW_FULL_SCREEN_AD_CLICKER);
-
         int startIndex = rotationCursor % priorities.size();
         rotationCursor = (rotationCursor + 1) % priorities.size();
-
-        tryPriorityAtOffset(activity, priorities, clickers, startIndex, 0, onComplete);
+        AdUtils.logD("FullScreen waterfall startIndex=" + startIndex + " list=" + priorities);
+        tryPriorityWaterfall(activity, priorities, startIndex, 0, onComplete);
     }
 
-    private static void tryPriorityAtOffset(
+    private static void tryPriorityWaterfall(
             Activity activity,
             List<Integer> priorities,
-            List<Integer> clickers,
             int startIndex,
             int offset,
             Runnable onComplete
     ) {
         if (!AdUtils.isActivityValid(activity) || offset >= priorities.size()) {
+            AdUtils.logD("FullScreen waterfall exhausted — no ad shown");
             runSafe(onComplete);
             return;
         }
         int idx = (startIndex + offset) % priorities.size();
         int code = priorities.get(idx);
+        AdUtils.logD("FullScreen try offset=" + offset + " code=" + code);
 
-        if (!passesClickerCadence(code, clickers)) {
-            tryPriorityAtOffset(activity, priorities, clickers, startIndex, offset + 1, onComplete);
-            return;
-        }
-
-        Runnable nextFallback = () ->
-                tryPriorityAtOffset(activity, priorities, clickers, startIndex, offset + 1, onComplete);
-        Runnable successDone = () -> {
+        Runnable onShownClosed = () -> {
             lastFullScreenAdTimeMs = SystemClock.elapsedRealtime();
             runSafe(onComplete);
         };
+        Runnable onFormatFailed = () ->
+                tryPriorityWaterfall(activity, priorities, startIndex, offset + 1, onComplete);
 
-        executePriorityCode(activity, code, successDone, nextFallback);
+        executePriorityCode(activity, code, onShownClosed, onFormatFailed);
     }
 
-    private static boolean passesClickerCadence(int code, List<Integer> clickers) {
-        if (clickers == null || clickers.isEmpty()) {
-            return true;
-        }
-        int cadenceIndex = -1;
-        if (code == 5 && clickers.size() > 3) {
-            cadenceIndex = 3;
-        } else if (code == 7 && clickers.size() > 5) {
-            cadenceIndex = 5;
-        }
-        if (cadenceIndex < 0) {
-            return true;
-        }
-        int cadence = clickers.get(cadenceIndex);
-        if (cadence <= 0) {
-            return false;
-        }
-        int count = CODE_CADENCE_COUNTERS.getOrDefault(code, 0) + 1;
-        CODE_CADENCE_COUNTERS.put(code, count);
-        return (count % cadence) == 0;
-    }
-
+    /**
+     * 1 Interstitial, 2 AppOpen, 3 Full native, 4 Qureka CT, 5 Rewarded.
+     * onFallback = try next format in waterfall (show-rate).
+     */
     private static void executePriorityCode(
             Activity activity,
             int code,
@@ -332,102 +338,31 @@ public final class AdsHandler {
             Runnable onFallback
     ) {
         switch (code) {
-            case 1: {
-                if (!ParallelPriorityInterstitialManager.getInstance(activity).showPreloadAd(activity, onSuccessDone)) {
-                    InterstitialAdManager.loadAndShow(activity, shown -> {
-                        if (shown) {
-                            onSuccessDone.run();
-                        } else {
-                            onFallback.run();
-                        }
-                    });
-                }
+            case 1:
+                // Prefer preloaded interstitial; live only if pool empty
+                showInterPreloadOrLive(activity, null, onSuccessDone, onFallback);
                 break;
-            }
-            case 2: {
-                if (!FullNativeScreen.launch(activity, onSuccessDone)) {
+            case 2:
+                showAppOpenPreloadOrLive(activity, null, onSuccessDone, onFallback);
+                break;
+            case 3: {
+                boolean launched = FullNativeScreen.launch(activity, () -> {
+                    ParallelPriorityNativeManager.preloadIfConfigured(activity);
+                    onSuccessDone.run();
+                });
+                if (!launched) {
+                    AdUtils.logD("FullNative not ready — next format + refill");
+                    ParallelPriorityNativeManager.preloadIfConfigured(activity);
                     onFallback.run();
                 }
                 break;
             }
-            case 3: {
-                if (!ParallelPriorityAppOpenManager.getInstance(activity).showReadyAd(activity, onSuccessDone)) {
-                    AppOpenAdFormatManager.loadAndShow(activity, shown -> {
-                        if (shown) {
-                            onSuccessDone.run();
-                        } else {
-                            onFallback.run();
-                        }
-                    });
-                }
-                break;
-            }
-            case 4: {
+            case 4:
                 if (!QurekaAdManager.openQurekaCustomTab(activity, onSuccessDone)) {
                     onFallback.run();
                 }
                 break;
-            }
-            case 5: {
-                String url = QurekaAdManager.getNextQurekaUrl(activity);
-                if (!QurekaAdManager.openQurekaWebView(activity, url, onSuccessDone)) {
-                    onFallback.run();
-                }
-                break;
-            }
-            case 6: {
-                InterstitialAdManager.loadAndShowFacebookTradPlus(activity, shown -> {
-                    if (shown) {
-                        onSuccessDone.run();
-                    } else {
-                        onFallback.run();
-                    }
-                });
-                break;
-            }
-            case 7: {
-                if (!ParallelPriorityInterstitialManager.getInstance(activity).showFloorAd(activity, onSuccessDone)) {
-                    onFallback.run();
-                }
-                break;
-            }
-            case 8: {
-                String customUrl = SessionManager.getString(activity, SessionManager.KEY_AFFILIATE_AD_LINK, "");
-                if (TextUtils.isEmpty(customUrl)) {
-                    customUrl = QurekaAdManager.getNextQurekaUrl(activity);
-                }
-                if (!QurekaAdManager.openCustomLink(activity, customUrl, onSuccessDone)) {
-                    onFallback.run();
-                }
-                break;
-            }
-            case 9: {
-                if (!ParallelPriorityAppOpenManager.getInstance(activity).showReadyAd(activity, onSuccessDone)) {
-                    onFallback.run();
-                }
-                break;
-            }
-            case 10: {
-                InterstitialAdManager.loadAndShow(activity, shown -> {
-                    if (shown) {
-                        onSuccessDone.run();
-                    } else {
-                        onFallback.run();
-                    }
-                });
-                break;
-            }
-            case 11: {
-                AppOpenAdFormatManager.loadAndShow(activity, shown -> {
-                    if (shown) {
-                        onSuccessDone.run();
-                    } else {
-                        onFallback.run();
-                    }
-                });
-                break;
-            }
-            case 12: {
+            case 5:
                 RewardedAdManager.loadAndShow(activity, (shown, rewardEarned) -> {
                     if (shown) {
                         onSuccessDone.run();
@@ -436,8 +371,8 @@ public final class AdsHandler {
                     }
                 });
                 break;
-            }
             default:
+                AdUtils.logD("FullScreen unknown code=" + code + " — next");
                 onFallback.run();
                 break;
         }
