@@ -67,13 +67,14 @@ $config = [
         // 1=Interstitial, 2=AppOpen, 3=FullNative, 4=Qureka CustomTab, 5=Rewarded
         // Fill qurekalinks + fullnativeads or codes 3/4 will skip
         'newFullScreenAdPriority' => [1, 2, 3, 4],
+        // ALL *Priority arrays = ROUND-ROBIN per show; *FailPriority = only if that turn fails
+        // Banner: 1=AdMob 2=AdX 3=TradPlus 5=Adaptive 6=MREC
         'bannerPriority' => [1, 5],
         'bannerFailPriority' => [1],
         'smallNativePriority' => [1, 2],
         'smallNativeFailPriority' => [1],
         'bigNativePriority' => [1, 2],
         'bigNativeFailPriority' => [1],
-        // Format fail chains (used inside each code above)
         // interstitial/appopen/rewarded: 1=AdMob, 2=AdX, 3=TradPlus
         'interstitialPriority' => [1, 2, 3],
         'interstitialFailPriority' => [1, 2],

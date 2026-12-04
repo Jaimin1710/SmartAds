@@ -150,18 +150,20 @@ public final class NativeAdManager {
             shimmer.startShimmer();
         }
 
+        // Rotate primary codes per show; fail array only if that turn fails.
+        // overrideChain (uninstall/postcall) is already a rotated chain from caller.
         List<Integer> chain = overrideChain != null && !overrideChain.isEmpty()
                 ? overrideChain
-                : InterstitialAdManager.buildPriorityChain(
+                : InterstitialAdManager.buildRotatedShowChain(
                 activity,
                 isBig ? SessionManager.KEY_BIG_NATIVE_PRIORITY : SessionManager.KEY_SMALL_NATIVE_PRIORITY,
                 isBig ? SessionManager.KEY_BIG_NATIVE_FAIL_PRIORITY : SessionManager.KEY_SMALL_NATIVE_FAIL_PRIORITY,
                 new int[]{1, 2, 3, 4}
         );
 
-        // Google preload only if PRIMARY priority wants 1/2 (ignore failPriority).
-        // bigNativePriority=[4] + fail=[1] must try affiliate first, not steal preloaded AdMob.
-        if (!isPostCallPlacement && primaryPriorityWantsGoogle(activity, isBig, overrideChain)) {
+        // Google preload only when THIS turn's code is AdMob/AdX (1/2)
+        int turnCode = chain.isEmpty() ? 0 : chain.get(0);
+        if (!isPostCallPlacement && (turnCode == 1 || turnCode == 2)) {
             boolean allowPreload = SessionManager.getBoolean(activity, SessionManager.KEY_NEED_PRELOAD_NTV, true)
                     || SessionManager.getBoolean(activity, SessionManager.KEY_PRELOAD_BIG_NTV, true);
             if (allowPreload) {
@@ -191,27 +193,6 @@ public final class NativeAdManager {
                 0,
                 listener
         );
-    }
-
-    private static boolean primaryPriorityWantsGoogle(
-            Context context,
-            boolean isBig,
-            List<Integer> overrideChain
-    ) {
-        List<Integer> primary = overrideChain != null && !overrideChain.isEmpty()
-                ? overrideChain
-                : SessionManager.getIntList(
-                context,
-                isBig ? SessionManager.KEY_BIG_NATIVE_PRIORITY : SessionManager.KEY_SMALL_NATIVE_PRIORITY);
-        if (primary == null || primary.isEmpty()) {
-            return true;
-        }
-        for (int code : primary) {
-            if (code == 1 || code == 2) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static void tryNextNativeProvider(

@@ -42,7 +42,7 @@ public final class RewardedAdManager {
             }
             return;
         }
-        List<Integer> chain = InterstitialAdManager.buildPriorityChain(
+        List<Integer> chain = InterstitialAdManager.buildRotatedShowChain(
                 activity,
                 SessionManager.KEY_REWARDED_PRIORITY,
                 SessionManager.KEY_REWARDED_FAIL_PRIORITY,
