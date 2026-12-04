@@ -150,9 +150,18 @@ public final class NativeAdManager {
             shimmer.startShimmer();
         }
 
-        // Shared preload pool (big + small + uninstall). Post-call keeps its own units.
-        // If nothing ready → fall through to on-page load (RecyclerView-safe, never fail only because preload empty).
-        if (!isPostCallPlacement) {
+        List<Integer> chain = overrideChain != null && !overrideChain.isEmpty()
+                ? overrideChain
+                : InterstitialAdManager.buildPriorityChain(
+                activity,
+                isBig ? SessionManager.KEY_BIG_NATIVE_PRIORITY : SessionManager.KEY_SMALL_NATIVE_PRIORITY,
+                isBig ? SessionManager.KEY_BIG_NATIVE_FAIL_PRIORITY : SessionManager.KEY_SMALL_NATIVE_FAIL_PRIORITY,
+                new int[]{1, 2, 3, 4}
+        );
+
+        // Google preload only if PRIMARY priority wants 1/2 (ignore failPriority).
+        // bigNativePriority=[4] + fail=[1] must try affiliate first, not steal preloaded AdMob.
+        if (!isPostCallPlacement && primaryPriorityWantsGoogle(activity, isBig, overrideChain)) {
             boolean allowPreload = SessionManager.getBoolean(activity, SessionManager.KEY_NEED_PRELOAD_NTV, true)
                     || SessionManager.getBoolean(activity, SessionManager.KEY_PRELOAD_BIG_NTV, true);
             if (allowPreload) {
@@ -168,15 +177,6 @@ public final class NativeAdManager {
             }
         }
 
-        List<Integer> chain = overrideChain != null && !overrideChain.isEmpty()
-                ? overrideChain
-                : InterstitialAdManager.buildPriorityChain(
-                activity,
-                isBig ? SessionManager.KEY_BIG_NATIVE_PRIORITY : SessionManager.KEY_SMALL_NATIVE_PRIORITY,
-                isBig ? SessionManager.KEY_BIG_NATIVE_FAIL_PRIORITY : SessionManager.KEY_SMALL_NATIVE_FAIL_PRIORITY,
-                new int[]{1, 2, 3, 4}
-        );
-
         tryNextNativeProvider(
                 activity,
                 container,
@@ -191,6 +191,27 @@ public final class NativeAdManager {
                 0,
                 listener
         );
+    }
+
+    private static boolean primaryPriorityWantsGoogle(
+            Context context,
+            boolean isBig,
+            List<Integer> overrideChain
+    ) {
+        List<Integer> primary = overrideChain != null && !overrideChain.isEmpty()
+                ? overrideChain
+                : SessionManager.getIntList(
+                context,
+                isBig ? SessionManager.KEY_BIG_NATIVE_PRIORITY : SessionManager.KEY_SMALL_NATIVE_PRIORITY);
+        if (primary == null || primary.isEmpty()) {
+            return true;
+        }
+        for (int code : primary) {
+            if (code == 1 || code == 2) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void tryNextNativeProvider(
@@ -411,10 +432,11 @@ public final class NativeAdManager {
         adView.setCallToActionView(ctaButton);
         adView.setIconView(iconView);
 
+        // AdMob/AdX: custom ntv image only when isntvimg=true (+ ntvimageList)
         if (mediaView != null) {
             adView.setMediaView(mediaView);
-            String customImageUrl = getNextCustomNativeImageIfEnabled(activity);
-            if (isBig && !TextUtils.isEmpty(customImageUrl) && customImgView != null) {
+            String customImageUrl = getNextNetworkCustomNativeImage(activity);
+            if (!TextUtils.isEmpty(customImageUrl) && customImgView != null) {
                 mediaView.setVisibility(View.GONE);
                 customImgView.setVisibility(View.VISIBLE);
                 Glide.with(activity).load(customImageUrl).into(customImgView);
@@ -487,6 +509,8 @@ public final class NativeAdManager {
                     int layoutId = isBig ? R.layout.tp_big_native : R.layout.tp_native_banner_ad;
                     tpNative.showAd(tpContainer, layoutId);
                     applyNativeServerColorsToTradPlus(activity, isBig, tpContainer);
+                    // FB/TradPlus: same isntvimg gate as AdMob/AdX
+                    applyNetworkCustomNativeImage(activity, tpContainer);
                     onSuccess.run();
                 }
 
@@ -538,6 +562,7 @@ public final class NativeAdManager {
         BannerAdManager.stopShimmer(shimmer);
         affiliateContainer.setVisibility(View.VISIBLE);
 
+        ImageView ivMedia = affiliateContainer.findViewById(R.id.iv_aff_media);
         ImageView ivLogo = affiliateContainer.findViewById(R.id.iv_aff_logo);
         TextView tvHeadline = affiliateContainer.findViewById(R.id.tv_aff_headline);
         TextView tvSubtext = affiliateContainer.findViewById(R.id.tv_aff_subtext);
@@ -554,8 +579,23 @@ public final class NativeAdManager {
                     ? activity.getString(R.string.sa_sponsored)
                     : model.getButtonText());
         }
-        if (ivLogo != null && !TextUtils.isEmpty(model.getLogoUrl())) {
-            Glide.with(activity).load(model.getLogoUrl()).into(ivLogo);
+        // Qureka/affiliate: ALWAYS use ntvimageList when present — never gate on isntvimg
+        String bannerUrl = getNextQurekaNativeImage(activity);
+        if (ivMedia != null) {
+            if (!TextUtils.isEmpty(bannerUrl)) {
+                ivMedia.setVisibility(View.VISIBLE);
+                Glide.with(activity).load(bannerUrl).into(ivMedia);
+            } else {
+                ivMedia.setVisibility(View.GONE);
+            }
+        }
+        if (ivLogo != null) {
+            if (ivMedia == null && !TextUtils.isEmpty(bannerUrl)) {
+                // Small Qureka: no hero slot — show ntvimageList in logo
+                Glide.with(activity).load(bannerUrl).into(ivLogo);
+            } else if (!TextUtils.isEmpty(model.getLogoUrl())) {
+                Glide.with(activity).load(model.getLogoUrl()).into(ivLogo);
+            }
         }
 
         applyNativeServerColors(activity, isBig, affiliateContainer, tvHeadline, tvSubtext, btnCta);
@@ -565,6 +605,9 @@ public final class NativeAdManager {
         affiliateContainer.setOnClickListener(clickListener);
         if (btnCta != null) {
             btnCta.setOnClickListener(clickListener);
+        }
+        if (ivMedia != null) {
+            ivMedia.setOnClickListener(clickListener);
         }
         return true;
     }
@@ -592,10 +635,43 @@ public final class NativeAdManager {
         return new AffiliateAdModel(logo, headline, subtext, button, link);
     }
 
-    private static synchronized String getNextCustomNativeImageIfEnabled(Context context) {
+    /**
+     * AdMob / AdX / FB only — requires {@code isntvimg=true} + {@code ntvimageList}.
+     * Qureka/affiliate must NOT call this.
+     */
+    private static synchronized String getNextNetworkCustomNativeImage(Context context) {
         if (!SessionManager.getBoolean(context, SessionManager.KEY_IS_NTV_IMG, false)) {
             return "";
         }
+        return takeNextNtvImageUrl(context);
+    }
+
+    /** Qureka/affiliate (code 4) — no isntvimg check. */
+    private static synchronized String getNextQurekaNativeImage(Context context) {
+        return takeNextNtvImageUrl(context);
+    }
+
+    private static void applyNetworkCustomNativeImage(Activity activity, ViewGroup root) {
+        if (activity == null || root == null) {
+            return;
+        }
+        String url = getNextNetworkCustomNativeImage(activity);
+        if (TextUtils.isEmpty(url)) {
+            return;
+        }
+        ImageView overlay = root.findViewById(R.id.iv_tp_custom_ntv_img);
+        if (overlay != null) {
+            overlay.setVisibility(View.VISIBLE);
+            Glide.with(activity).load(url).into(overlay);
+            return;
+        }
+        ImageView main = root.findViewById(R.id.tp_mopub_native_main_image);
+        if (main != null) {
+            Glide.with(activity).load(url).into(main);
+        }
+    }
+
+    private static String takeNextNtvImageUrl(Context context) {
         List<String> urls = SessionManager.getStringList(context, SessionManager.KEY_NTV_IMAGE_LIST);
         if (urls.isEmpty()) {
             return "";

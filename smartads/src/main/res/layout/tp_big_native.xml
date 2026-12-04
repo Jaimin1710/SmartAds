@@ -22,6 +22,15 @@
                 android:layout_height="match_parent"
                 android:contentDescription="@null"
                 android:scaleType="centerCrop" />
+
+            <!-- isntvimg=true → Glide overlay from ntvimageList (AdMob/AdX/FB path) -->
+            <ImageView
+                android:id="@+id/iv_tp_custom_ntv_img"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
         </RelativeLayout>
 
         <TextView

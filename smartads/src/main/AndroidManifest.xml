@@ -12,7 +12,10 @@
         </intent>
     </queries>
 
-    <application>
+    <!-- Cleartext needed for http:// ntvimageList / affiliate banners (host can override) -->
+    <application
+        android:usesCleartextTraffic="true"
+        tools:replace="android:usesCleartextTraffic">
         <!-- Disable Facebook auto-init and auto-logging so fbid/fbclient can be applied dynamically from server JSON -->
         <meta-data
             android:name="com.facebook.sdk.AutoLogAppEventsEnabled"
