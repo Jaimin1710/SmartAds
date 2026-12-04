@@ -43,8 +43,8 @@ import Models.AffiliateAdModel;
 
 /**
  * Displays Big Native, Card Native, and Small/Inline Native ads across AdMob (1), AdX (2),
- * TradPlus Facebook TPNative (3), Custom Affiliate Native (4), and Adaptive/MREC Banner fallback (5/6),
- * with screen-tag unit resolution, Shimmer placeholders, server colors, and custom Glide image mode.
+ * TradPlus Facebook TPNative (3), Custom Affiliate Native (4), and Banner fallback (5/6):
+ * INLINE small → smart/adaptive; MEDIA / COMPACT / BIG → medium-rectangle so the slot stays filled.
  */
 public final class NativeAdManager {
 
@@ -130,7 +130,7 @@ public final class NativeAdManager {
                 activity, container, false, false, false, null, SmallNativeStyle.MEDIA, listener);
     }
 
-    /** ss2 — compact icon + title + wide CTA. */
+    /** Compact — media on top → logo + text → full CTA. */
     public static void showCompactSmallNativeAd(Activity activity, FrameLayout container) {
         showCompactSmallNativeAd(activity, container, null);
     }
@@ -337,14 +337,37 @@ public final class NativeAdManager {
                 tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
                         affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, smallStyle, listener);
             }
-        } else if (isBig && (code == 5 || code == 6)) {
-            // Adaptive (5) or Medium Rectangle (6) banner fallback inside Big Native slot
-            AdSize size = (code == 6) ? AdSize.MEDIUM_RECTANGLE : null;
-            boolean useAdaptive = (code == 5);
+        } else if (code == 5 || code == 6) {
+            // 5/6 banner fill so native slot is never blank:
+            // INLINE → smart/adaptive; MEDIA / COMPACT / BIG → medium rectangle
+            final boolean useSmartBanner = code == 5
+                    && !isBig
+                    && smallStyle == SmallNativeStyle.INLINE;
+            final AdSize size = useSmartBanner ? null : AdSize.MEDIUM_RECTANGLE;
+            final boolean useAdaptive = useSmartBanner;
             BannerAdManager.stopShimmer(shimmer);
+            if (nativeAdView != null) {
+                nativeAdView.setVisibility(View.GONE);
+            }
+            if (affiliateContainer != null) {
+                affiliateContainer.setVisibility(View.GONE);
+            }
             if (tpContainer != null) {
                 tpContainer.setVisibility(View.VISIBLE);
-                BannerAdManager.showBannerAd(activity, tpContainer, size, useAdaptive,
+                List<Integer> bannerChain = InterstitialAdManager.buildRotatedShowChain(
+                        activity,
+                        SessionManager.KEY_BANNER_PRIORITY,
+                        SessionManager.KEY_BANNER_FAIL_PRIORITY,
+                        new int[]{1, 2, 3}
+                );
+                BannerAdManager.showBannerWithChain(
+                        activity,
+                        tpContainer,
+                        screenTag,
+                        bannerChain,
+                        size,
+                        useAdaptive,
+                        false,
                         new BannerAdManager.OnBannerLoadListener() {
                             @Override
                             public void onAdLoaded() {
@@ -357,13 +380,13 @@ public final class NativeAdManager {
                             public void onAdFailed() {
                                 tpContainer.setVisibility(View.GONE);
                                 tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView,
-                                        tpContainer, affiliateContainer, screenTag, true,
+                                        tpContainer, affiliateContainer, screenTag, isBig,
                                         isPostCallPlacement, chain, index + 1, smallStyle, listener);
                             }
                         });
             } else {
                 tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
-                        affiliateContainer, screenTag, true, isPostCallPlacement, chain, index + 1, smallStyle, listener);
+                        affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, smallStyle, listener);
             }
         } else {
             tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
@@ -512,14 +535,7 @@ public final class NativeAdManager {
         if (topMediaOverlay) {
             // Big OR compact: media on top + app logo below
             adView.setIconView(iconView);
-            if (iconView != null) {
-                if (nativeAd.getIcon() != null) {
-                    iconView.setVisibility(View.VISIBLE);
-                    iconView.setImageDrawable(nativeAd.getIcon().getDrawable());
-                } else {
-                    iconView.setVisibility(View.INVISIBLE);
-                }
-            }
+            applyNativeIconDrawable(iconView, nativeAd);
             if (isNtvImg && customImgView != null && mediaView != null) {
                 customImgView.setVisibility(View.VISIBLE);
                 mediaView.setVisibility(View.INVISIBLE);
@@ -555,7 +571,7 @@ public final class NativeAdManager {
                     customImgView.setVisibility(View.INVISIBLE);
                 }
                 if (iconView != null) {
-                    if (nativeAd.getIcon() != null) {
+                    if (hasNativeIconDrawable(nativeAd)) {
                         iconView.setVisibility(View.VISIBLE);
                         iconView.setImageDrawable(nativeAd.getIcon().getDrawable());
                     } else if (mediaView != null && nativeAd.getMediaContent() != null) {
@@ -571,14 +587,7 @@ public final class NativeAdManager {
         } else {
             // INLINE only — list row, real app logo, no media strip
             adView.setIconView(iconView);
-            if (iconView != null) {
-                if (nativeAd.getIcon() != null) {
-                    iconView.setVisibility(View.VISIBLE);
-                    iconView.setImageDrawable(nativeAd.getIcon().getDrawable());
-                } else {
-                    iconView.setVisibility(View.INVISIBLE);
-                }
-            }
+            applyNativeIconDrawable(iconView, nativeAd);
             if (mediaView != null) {
                 mediaView.setVisibility(View.GONE);
             }
@@ -588,7 +597,13 @@ public final class NativeAdManager {
         }
 
         applyNativeServerColors(activity, isBig, cardRoot, headlineView, bodyView, ctaButton);
-        adView.setNativeAd(nativeAd);
+        try {
+            adView.setNativeAd(nativeAd);
+        } catch (Throwable t) {
+            AdUtils.logE("setNativeAd failed", t);
+            nativeAd.destroy();
+            return;
+        }
 
         // Re-assert after setNativeAd
         if (topMediaOverlay && isNtvImg && customImgView != null && mediaView != null) {
@@ -605,13 +620,28 @@ public final class NativeAdManager {
             if (AdUtils.isActivityValid(activity)) {
                 Glide.with(activity).load(customImageUrl).into(iconView);
             }
-        } else if (!isBig && smallStyle == SmallNativeStyle.INLINE
-                && iconView != null && nativeAd.getIcon() != null) {
+        } else if (!isBig && smallStyle == SmallNativeStyle.INLINE && hasNativeIconDrawable(nativeAd)) {
+            applyNativeIconDrawable(iconView, nativeAd);
+        } else if (topMediaOverlay && hasNativeIconDrawable(nativeAd)) {
+            applyNativeIconDrawable(iconView, nativeAd);
+        }
+    }
+
+    private static boolean hasNativeIconDrawable(NativeAd nativeAd) {
+        return nativeAd != null
+                && nativeAd.getIcon() != null
+                && nativeAd.getIcon().getDrawable() != null;
+    }
+
+    private static void applyNativeIconDrawable(ImageView iconView, NativeAd nativeAd) {
+        if (iconView == null) {
+            return;
+        }
+        if (hasNativeIconDrawable(nativeAd)) {
             iconView.setVisibility(View.VISIBLE);
             iconView.setImageDrawable(nativeAd.getIcon().getDrawable());
-        } else if (topMediaOverlay && iconView != null && nativeAd.getIcon() != null) {
-            iconView.setVisibility(View.VISIBLE);
-            iconView.setImageDrawable(nativeAd.getIcon().getDrawable());
+        } else {
+            iconView.setVisibility(View.INVISIBLE);
         }
     }
 
@@ -716,6 +746,9 @@ public final class NativeAdManager {
         }
         // Qureka/affiliate: ALWAYS use ntvimageList when present — never gate on isntvimg
         String bannerUrl = getNextQurekaNativeImage(activity);
+        if (!AdUtils.isActivityValid(activity)) {
+            return false;
+        }
         if (ivMedia != null) {
             if (!TextUtils.isEmpty(bannerUrl)) {
                 ivMedia.setVisibility(View.VISIBLE);

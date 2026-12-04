@@ -5,6 +5,8 @@
  *
  * Same schema as vd.php — usually higher eCPM / different units for paid users.
  * Response MUST be Base64( JSON array with 1 object ).
+ *
+ * SmartAds 1.0.18 — keep this schema in sync with library.
  */
 header('Content-Type: text/plain; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate');
@@ -27,14 +29,11 @@ $config = [
 
         // ===== Splash / global toggles =====
         'adsonsplash' => true,
-        // true = splash ad only 1st time (even if splashAllTime shows UI every launch)
         'splash1time' => false,
-        // true = SplashActivity UI every launch (API still only 1st time + workertime worker)
         'splashAllTime' => true,
         'interonsplash' => true,
         'onback' => true,
         'onresume' => true,
-        // Gate: 1 = every click attempts ad (max show-rate)
         'intercnt' => 1,
         'bcnt' => 1,
         'qintercnt' => 1,
@@ -49,27 +48,36 @@ $config = [
         'extraadstimer' => 0,
         'postcalltimer' => 12000,
         'closentv' => 0,
+        // FullNative close X delay (seconds). 0 = X immediate.
         'nttime' => 0,
         'ntdialog' => false,
         'nttext' => '',
         'closesec' => 0,
         'needPreloadntv' => true,
         'preloadBigNtv' => true,
+        // AdMob/AdX/FB: custom image over MediaView (INVISIBLE, not GONE)
         'isntvimg' => false,
         'iscustomtabextraads' => false,
         'affilateadlink' => '',
 
-        // ===== Fullscreen ROUND-ROBIN. Soft-fallback if that format fails.
-        // 1=Inter 2=AppOpen 3=FullNative 4=Qureka 5=Rewarded
+        // ===== ALL *Priority = ROUND-ROBIN per show; *FailPriority = only if that turn fails =====
+
+        // Fullscreen: 1=Inter 2=AppOpen 3=FullNative 4=Qureka 5=Rewarded
         'newFullScreenAdPriority' => [1, 2, 3, 4],
+
+        // Banner: 1=AdMob 2=AdX 3=TradPlus 5=Adaptive 6=MREC
         'bannerPriority' => [1, 5],
         'bannerFailPriority' => [1],
-        'smallNativePriority' => [1, 2],
-        'smallNativeFailPriority' => [1],
-        'bigNativePriority' => [1, 2],
-        'bigNativeFailPriority' => [1],
-        // Format fail chains (used inside each code above)
-        // interstitial/appopen/rewarded: 1=AdMob, 2=AdX, 3=TradPlus
+
+        // Small native: 1=AdMob 2=AdX 3=FB 4=Qureka 5=Banner
+        // code 5: INLINE→smart; MEDIA/COMPACT→MREC
+        'smallNativePriority' => [1, 2, 3, 4, 5],
+        'smallNativeFailPriority' => [1, 5],
+
+        // Big native: 1=AdMob 2=AdX 3=FB 4=Qureka 5=MREC banner fill
+        'bigNativePriority' => [1, 2, 3, 4, 5],
+        'bigNativeFailPriority' => [1, 5],
+
         'interstitialPriority' => [1, 2, 3],
         'interstitialFailPriority' => [1, 2],
         'rewardedPriority' => [1, 2, 3],
@@ -84,27 +92,33 @@ $config = [
         'uninstall_native_fail_priority' => [1],
         'uninstall_inter_priority' => [1],
         'uninstall_inter_fail_priority' => [1],
-        // ONLY UninstallSplash: true=Interstitial, false=AppOpen. Retention/Feedback always use uninstall_inter_priority
         'uninstall_interonsplash' => true,
 
-        // Fullscreen PRELOAD pools (empty → uses single admob/adx/fb unit IDs)
         'preLoadInterAdUnits' => [],
         'preLoadAppOpenAdUnits' => [],
         'fullnativeads' => [
             'ca-app-pub-3940256099942544/2247696110|5.0',
         ],
-        // Shared Big+Small native preload IDs. Empty → static admobnative/adxnative via bigNativePriority
         'preloadnativeads' => [],
-        'affilateadlogo' => [],
-        'affilateadheadline' => [],
-        'affilateadsubtext' => [],
-        'affilateadbutton' => [],
+
+        'affilateadlogo' => [
+            'https://via.placeholder.com/96',
+        ],
+        'affilateadheadline' => [
+            'Play & Win Rewards',
+        ],
+        'affilateadsubtext' => [
+            'Tap to continue',
+        ],
+        'affilateadbutton' => [
+            'Play Now',
+        ],
         'qurekalinks' => [
             'https://www.google.com',
         ],
         'ntvimageList' => [],
 
-        // ===== Ad units (Google TEST IDs below — replace for production) =====
+        // ===== Ad units (Google TEST IDs — replace for production) =====
         'onpauseappopen' => 'ca-app-pub-3940256099942544/9257395921',
         'onpauseappopen2' => 'ca-app-pub-3940256099942544/9257395921',
         'admobintertitial' => 'ca-app-pub-3940256099942544/1033173712',
@@ -146,9 +160,6 @@ $config = [
         'smallnative_btntextcolor' => '#FFFFFF',
         'smallnative_headlinecolor' => '#212121',
         'smallnative_bodylinecolor' => '#757575',
-
-        // ===== App-wise params (per app — showbanner*, need_inline_*, inlineposition_*, etc.) =====
-        // Add per host app only — not shared defaults
     ]
 ];
 

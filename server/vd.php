@@ -5,6 +5,8 @@
  *
  * App calls: {baseUrl}vd.php?utmdata=...
  * Response MUST be Base64( JSON array with 1 object ). Do not echo raw JSON.
+ *
+ * SmartAds 1.0.18 — keep this schema in sync with library.
  */
 header('Content-Type: text/plain; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate');
@@ -52,30 +54,42 @@ $config = [
         'extraadstimer' => 0,
         'postcalltimer' => 12000,
         'closentv' => 0,
-        // Full native close X delay (seconds). 0 = X immediate. System back blocked until X.
+        // FullNative close X delay (seconds). 0 = X immediate. System back blocked until X shows.
         'nttime' => 5,
         'ntdialog' => false,
         'nttext' => '',
         'closesec' => 0,
+        // Shared big+small native preload (uses preloadnativeads pool when set)
         'needPreloadntv' => true,
         'preloadBigNtv' => true,
+        // AdMob/AdX/FB only: custom Glide image over MediaView (MediaView stays INVISIBLE, not GONE)
         'isntvimg' => false,
         'iscustomtabextraads' => false,
         'affilateadlink' => '',
 
-        // ===== Fullscreen ROUND-ROBIN (click1=1st, click2=2nd…). Soft-fallback if that format fails.
-        // 1=Interstitial, 2=AppOpen, 3=FullNative, 4=Qureka CustomTab, 5=Rewarded
+        // ===== ALL *Priority = ROUND-ROBIN per show; *FailPriority = only if that turn fails =====
+
+        // Fullscreen: 1=Interstitial, 2=AppOpen, 3=FullNative, 4=Qureka CustomTab, 5=Rewarded
         // Fill qurekalinks + fullnativeads or codes 3/4 will skip
         'newFullScreenAdPriority' => [1, 2, 3, 4],
-        // ALL *Priority arrays = ROUND-ROBIN per show; *FailPriority = only if that turn fails
-        // Banner: 1=AdMob 2=AdX 3=TradPlus 5=Adaptive 6=MREC
+
+        // Banner (standalone): 1=AdMob 2=AdX 3=TradPlus 5=Adaptive 6=MREC
         'bannerPriority' => [1, 5],
         'bannerFailPriority' => [1],
-        'smallNativePriority' => [1, 2],
-        'smallNativeFailPriority' => [1],
-        'bigNativePriority' => [1, 2],
-        'bigNativeFailPriority' => [1],
-        // interstitial/appopen/rewarded: 1=AdMob, 2=AdX, 3=TradPlus
+
+        // Small native (inline / media / compact share this):
+        // 1=AdMob 2=AdX 3=FB/TradPlus 4=Qureka/affiliate 5=Banner fill
+        // code 5 size: INLINE → smart/adaptive; MEDIA + COMPACT → medium-rectangle
+        'smallNativePriority' => [1, 2, 3, 4, 5],
+        'smallNativeFailPriority' => [1, 5],
+
+        // Big native:
+        // 1=AdMob 2=AdX 3=FB 4=Qureka 5=Banner fill (medium-rectangle so slot not empty)
+        // 6=MREC also supported (same MREC fill)
+        'bigNativePriority' => [1, 2, 3, 4, 5],
+        'bigNativeFailPriority' => [1, 5],
+
+        // Network waterfall inside each format: 1=AdMob, 2=AdX, 3=TradPlus
         'interstitialPriority' => [1, 2, 3],
         'interstitialFailPriority' => [1, 2],
         'rewardedPriority' => [1, 2, 3],
@@ -96,24 +110,39 @@ $config = [
         // ===== Fullscreen PRELOAD pools (instant on click). Empty list → uses single unit IDs below
         'preLoadInterAdUnits' => [],
         'preLoadAppOpenAdUnits' => [],
-        // REQUIRED when priority has 3 — preloaded full native
+        // REQUIRED when fullscreen priority has 3 — preloaded full native
         // Example: ['ca-app-pub-xxx/yyy|5.0', 'ca-app-pub-xxx/zzz|3.0']
-        // code 3 — put real native units here (or admobnative below is used as fallback)
         'fullnativeads' => [
             'ca-app-pub-3940256099942544/2247696110|5.0',
         ],
-        // Shared Big+Small native preload IDs (same list + rotating index). Empty → static admobnative/adxnative via bigNativePriority
+        // Shared Big+Small native preload IDs (same list + rotating index).
+        // Empty → static admobnative/adxnative / admobsmallnative via priority
         // Example: ['ca-app-pub-xxx/aaa|5.0', 'ca-app-pub-xxx/bbb|3.0']
         'preloadnativeads' => [],
-        'affilateadlogo' => [],
-        'affilateadheadline' => [],
-        'affilateadsubtext' => [],
-        'affilateadbutton' => [],
-        // code 4 — REQUIRED for Qureka Custom Tab (empty = skip, no inter steal)
+
+        // code 4 Qureka/affiliate native — REQUIRED arrays when priority has 4
+        'affilateadlogo' => [
+            'https://via.placeholder.com/96',
+        ],
+        'affilateadheadline' => [
+            'Play & Win Rewards',
+        ],
+        'affilateadsubtext' => [
+            'Tap to continue',
+        ],
+        'affilateadbutton' => [
+            'Play Now',
+        ],
+        // code 4 fullscreen Qureka Custom Tab (empty = skip)
         'qurekalinks' => [
             'https://www.google.com',
         ],
-        'ntvimageList' => [],
+        // Used when isntvimg=true (AdMob/AdX/FB) OR always for Qureka native media
+        // Also accepts key alias: ntvimage
+        'ntvimageList' => [
+            // 'https://your-cdn.com/native1.jpg',
+            // 'https://your-cdn.com/native2.jpg',
+        ],
 
         // ===== Single ad unit IDs — REPLACE with your real / test units =====
         'onpauseappopen' => 'ca-app-pub-3940256099942544/9257395921',
@@ -159,14 +188,12 @@ $config = [
         'smallnative_headlinecolor' => '#212121',
         'smallnative_bodylinecolor' => '#757575',
 
-        // ===== App-wise params (per app — showbanner*, need_inline_*, inlineposition_*, *_home, etc.) =====
-        // Add screen-tag / feature keys here per host app, e.g.:
+        // ===== App-wise params (per host app only — not shared defaults) =====
         // 'showbannerhome' => true,
         // 'need_inline_in_home' => true,
         // 'inlineposition_home' => 0,
         // 'admobsmallnative_home' => '...',
         // 'bignative_home' => true,
-        // 'my_app_feature_x' => true,
     ]
 ];
 
