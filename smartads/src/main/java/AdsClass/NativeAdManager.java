@@ -59,7 +59,7 @@ public final class NativeAdManager {
         INLINE,
         /** Media small: left image/media + text + full-width CTA */
         MEDIA,
-        /** ss2 compact bar: icon + title + wide CTA */
+        /** Vertical: media on top → logo + text → full CTA */
         COMPACT
     }
 
@@ -482,10 +482,12 @@ public final class NativeAdManager {
 
         final boolean isNtvImg = SessionManager.getBoolean(activity, SessionManager.KEY_IS_NTV_IMG, false);
         final String customImageUrl = isNtvImg ? takeNextNtvImageUrl(activity) : "";
-        // MEDIA small: left slot is the "logo/image" (SAX). INLINE/COMPACT: keep real app icon.
         final boolean mediaStyleSmall = !isBig && smallStyle == SmallNativeStyle.MEDIA;
+        final boolean compactStyleSmall = !isBig && smallStyle == SmallNativeStyle.COMPACT;
+        // MEDIA: left slot = isntvimg Glide / native icon. COMPACT/BIG: top media + real logo.
         final boolean glideIntoIconSlot = isNtvImg && mediaStyleSmall && iconView != null
                 && !TextUtils.isEmpty(customImageUrl);
+        final boolean topMediaOverlay = isBig || compactStyleSmall;
 
         if (headlineView != null) {
             headlineView.setText(nativeAd.getHeadline() != null ? nativeAd.getHeadline() : "");
@@ -507,8 +509,8 @@ public final class NativeAdManager {
             }
         }
 
-        if (isBig) {
-            // Big / FullNative-style media overlay
+        if (topMediaOverlay) {
+            // Big OR compact: media on top + app logo below
             adView.setIconView(iconView);
             if (iconView != null) {
                 if (nativeAd.getIcon() != null) {
@@ -535,7 +537,7 @@ public final class NativeAdManager {
                 }
             }
         } else if (mediaStyleSmall) {
-            // SAX small: left image = isntvimg Glide OR native icon; MediaView stays INVISIBLE
+            // Left image = isntvimg Glide OR native icon; MediaView INVISIBLE
             if (mediaView != null) {
                 mediaView.setVisibility(View.INVISIBLE);
             }
@@ -545,7 +547,6 @@ public final class NativeAdManager {
                 }
                 iconView.setVisibility(View.VISIBLE);
                 if (AdUtils.isActivityValid(activity)) {
-                    AdUtils.logD("isntvimg media-small Glide into icon url=" + customImageUrl);
                     Glide.with(activity).load(customImageUrl).into(iconView);
                 }
             } else {
@@ -558,7 +559,6 @@ public final class NativeAdManager {
                         iconView.setVisibility(View.VISIBLE);
                         iconView.setImageDrawable(nativeAd.getIcon().getDrawable());
                     } else if (mediaView != null && nativeAd.getMediaContent() != null) {
-                        // fallback: show MediaView if no icon
                         iconView.setVisibility(View.INVISIBLE);
                         mediaView.setVisibility(View.VISIBLE);
                         adView.setMediaView(mediaView);
@@ -569,7 +569,7 @@ public final class NativeAdManager {
                 }
             }
         } else {
-            // INLINE / COMPACT — always bind real app logo
+            // INLINE only — list row, real app logo, no media strip
             adView.setIconView(iconView);
             if (iconView != null) {
                 if (nativeAd.getIcon() != null) {
@@ -591,7 +591,7 @@ public final class NativeAdManager {
         adView.setNativeAd(nativeAd);
 
         // Re-assert after setNativeAd
-        if (isBig && isNtvImg && customImgView != null && mediaView != null) {
+        if (topMediaOverlay && isNtvImg && customImgView != null && mediaView != null) {
             mediaView.setVisibility(View.INVISIBLE);
             customImgView.setVisibility(View.VISIBLE);
             if (AdUtils.isActivityValid(activity) && !TextUtils.isEmpty(customImageUrl)) {
@@ -605,7 +605,11 @@ public final class NativeAdManager {
             if (AdUtils.isActivityValid(activity)) {
                 Glide.with(activity).load(customImageUrl).into(iconView);
             }
-        } else if (!isBig && !mediaStyleSmall && iconView != null && nativeAd.getIcon() != null) {
+        } else if (!isBig && smallStyle == SmallNativeStyle.INLINE
+                && iconView != null && nativeAd.getIcon() != null) {
+            iconView.setVisibility(View.VISIBLE);
+            iconView.setImageDrawable(nativeAd.getIcon().getDrawable());
+        } else if (topMediaOverlay && iconView != null && nativeAd.getIcon() != null) {
             iconView.setVisibility(View.VISIBLE);
             iconView.setImageDrawable(nativeAd.getIcon().getDrawable());
         }
