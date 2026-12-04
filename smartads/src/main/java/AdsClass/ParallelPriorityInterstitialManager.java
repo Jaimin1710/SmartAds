@@ -69,16 +69,25 @@ public final class ParallelPriorityInterstitialManager {
     }
 
     public boolean showFloorAd(Activity activity, Runnable onDone) {
-        return showFromPool(floorPool, activity, onDone);
+        return showFloorAd(activity, null, onDone);
+    }
+
+    public boolean showFloorAd(Activity activity, Runnable onShown, Runnable onDone) {
+        return showFromPool(floorPool, activity, onShown, onDone);
     }
 
     public boolean showPreloadAd(Activity activity, Runnable onDone) {
-        return showFromPool(preloadPool, activity, onDone);
+        return showPreloadAd(activity, null, onDone);
+    }
+
+    public boolean showPreloadAd(Activity activity, Runnable onShown, Runnable onDone) {
+        return showFromPool(preloadPool, activity, onShown, onDone);
     }
 
     private boolean showFromPool(
             InterstitialPoolLoader pool,
             Activity activity,
+            Runnable onShown,
             Runnable onDone
     ) {
         if (!AdUtils.isActivityValid(activity)) {
@@ -93,6 +102,9 @@ public final class ParallelPriorityInterstitialManager {
             @Override
             public void onAdShowedFullScreenContent() {
                 AppOpenManager.setAdCurrentlyShowing(true);
+                if (onShown != null) {
+                    onShown.run();
+                }
             }
 
             @Override

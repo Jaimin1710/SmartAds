@@ -24,6 +24,9 @@ public final class AppOpenAdFormatManager {
 
     public interface Callback {
         void onComplete(boolean adShown);
+
+        default void onAdShown() {
+        }
     }
 
     private AppOpenAdFormatManager() {
@@ -87,6 +90,9 @@ public final class AppOpenAdFormatManager {
                     @Override
                     public void onAdShowedFullScreenContent() {
                         AppOpenManager.setAdCurrentlyShowing(true);
+                        if (callback != null) {
+                            callback.onAdShown();
+                        }
                     }
 
                     @Override

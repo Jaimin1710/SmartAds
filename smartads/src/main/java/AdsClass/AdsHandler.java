@@ -100,9 +100,9 @@ public final class AdsHandler {
     }
 
     /**
-     * Splash ad flow (after API/cache parse):
-     * adsonsplash → show loading → Interstitial/AppOpen → user closes (or load fail) → onComplete.
-     * Host next-screen Intent must only run from onComplete (IntentAhead).
+     * Splash ad — same close contract as {@link #ShowFullScreenAd}:
+     * IntentAhead / host next screen runs ONLY from onComplete after user closes the ad
+     * (or after load truly fails with nothing shown). Never while ad is on screen.
      */
     public static void ShowSplashAdSpecial(Activity activity, Runnable onComplete) {
         if (!AdUtils.isActivityValid(activity)) {
@@ -134,77 +134,114 @@ public final class AdsHandler {
         }
 
         final AtomicBoolean completed = new AtomicBoolean(false);
-        final Runnable safeComplete = () -> {
-            if (completed.compareAndSet(false, true)) {
-                lastFullScreenAdTimeMs = SystemClock.elapsedRealtime();
-                runSafe(onComplete);
-            }
-        };
-
-        final FullScreenLoadingDialog dialog = FullScreenLoadingDialog.showSafe(activity, "Ad Loading...");
+        final AtomicBoolean adShowing = new AtomicBoolean(false);
         final Handler mainHandler = new Handler(Looper.getMainLooper());
-        final Runnable timeoutGuard = () -> {
-            AdUtils.logD("SplashAd timeout — continuing to next screen");
-            FullScreenLoadingDialog.dismissSafe(dialog, activity);
-            safeComplete.run();
-        };
-        mainHandler.postDelayed(timeoutGuard, 10000L);
+        final FullScreenLoadingDialog dialog = FullScreenLoadingDialog.showSafe(activity, "Ad Loading...");
 
-        final Runnable finishWithAdClosed = () -> {
+        // Load timeout ONLY if ad never appeared (must NOT fire while ad is on screen)
+        final Runnable timeoutGuard = () -> {
+            if (adShowing.get() || completed.get()) {
+                return;
+            }
+            AdUtils.logD("SplashAd load timeout (no ad shown) → IntentAhead");
+            if (!completed.compareAndSet(false, true)) {
+                return;
+            }
+            FullScreenLoadingDialog.dismissSafe(dialog, activity);
+            lastFullScreenAdTimeMs = SystemClock.elapsedRealtime();
+            runSafe(onComplete);
+        };
+
+        // Next screen — ONLY after user closes ad, or load failed with nothing shown
+        final Runnable goNextAfterClose = () -> {
+            if (!completed.compareAndSet(false, true)) {
+                return;
+            }
             mainHandler.removeCallbacks(timeoutGuard);
             FullScreenLoadingDialog.dismissSafe(dialog, activity);
-            safeComplete.run();
+            lastFullScreenAdTimeMs = SystemClock.elapsedRealtime();
+            AdUtils.logD("SplashAd closed/failed → IntentAhead");
+            runSafe(onComplete);
         };
+
+        final Runnable onAdShownUi = () -> {
+            adShowing.set(true);
+            // Cancel load-timeout — wait for dismiss callback (same as ShowFullScreenAd)
+            mainHandler.removeCallbacks(timeoutGuard);
+            FullScreenLoadingDialog.dismissSafe(dialog, activity);
+            AdUtils.logD("SplashAd shown — waiting for user close before IntentAhead");
+        };
+
+        mainHandler.postDelayed(timeoutGuard, 15000L);
 
         boolean interOnSplash = SessionManager.getBoolean(activity, SessionManager.KEY_INTER_ON_SPLASH, true);
         AdUtils.logD("SplashAd start interonsplash=" + interOnSplash);
 
-        // Wait for MobileAds init so first-open load does not fail instantly
         try {
             com.google.android.gms.ads.MobileAds.initialize(activity.getApplicationContext(), unused ->
-                    mainHandler.post(() -> loadSplashFullscreenAd(activity, interOnSplash, finishWithAdClosed)));
+                    mainHandler.post(() -> loadSplashFullscreenAd(
+                            activity, interOnSplash, onAdShownUi, goNextAfterClose)));
         } catch (Throwable t) {
             AdUtils.logE("SplashAd MobileAds.initialize failed — trying load anyway", t);
-            loadSplashFullscreenAd(activity, interOnSplash, finishWithAdClosed);
+            loadSplashFullscreenAd(activity, interOnSplash, onAdShownUi, goNextAfterClose);
         }
     }
 
     private static void loadSplashFullscreenAd(
             Activity activity,
             boolean interOnSplash,
-            Runnable finishWithAdClosed
+            Runnable onAdShown,
+            Runnable onAdClosedOrFailed
     ) {
         if (!AdUtils.isActivityValid(activity)) {
-            finishWithAdClosed.run();
+            onAdClosedOrFailed.run();
             return;
         }
         if (interOnSplash) {
             ParallelPriorityInterstitialManager ppm =
                     ParallelPriorityInterstitialManager.getInstance(activity);
-            if (ppm.hasReadyPreloadAd() && ppm.showPreloadAd(activity, finishWithAdClosed)) {
+            if (ppm.hasReadyPreloadAd()
+                    && ppm.showPreloadAd(activity, onAdShown, onAdClosedOrFailed)) {
                 AdUtils.logD("SplashAd showing preload interstitial");
                 return;
             }
-            if (ppm.hasReadyFloorAd() && ppm.showFloorAd(activity, finishWithAdClosed)) {
+            if (ppm.hasReadyFloorAd()
+                    && ppm.showFloorAd(activity, onAdShown, onAdClosedOrFailed)) {
                 AdUtils.logD("SplashAd showing floor interstitial");
                 return;
             }
             AdUtils.logD("SplashAd live interstitial loadAndShow");
-            InterstitialAdManager.loadAndShow(activity, adShown -> {
-                AdUtils.logD("SplashAd interstitial done shown=" + adShown);
-                finishWithAdClosed.run();
+            InterstitialAdManager.loadAndShow(activity, new InterstitialAdManager.Callback() {
+                @Override
+                public void onAdShown() {
+                    onAdShown.run();
+                }
+
+                @Override
+                public void onComplete(boolean adShown) {
+                    // true = user closed; false = never shown / all failed
+                    onAdClosedOrFailed.run();
+                }
             });
         } else {
             ParallelPriorityAppOpenManager aom =
                     ParallelPriorityAppOpenManager.getInstance(activity);
-            if (aom.hasReadyAd() && aom.showReadyAd(activity, finishWithAdClosed)) {
+            if (aom.hasReadyAd()
+                    && aom.showReadyAd(activity, onAdShown, onAdClosedOrFailed)) {
                 AdUtils.logD("SplashAd showing preload app-open");
                 return;
             }
             AdUtils.logD("SplashAd live app-open loadAndShow");
-            AppOpenAdFormatManager.loadAndShow(activity, adShown -> {
-                AdUtils.logD("SplashAd app-open done shown=" + adShown);
-                finishWithAdClosed.run();
+            AppOpenAdFormatManager.loadAndShow(activity, new AppOpenAdFormatManager.Callback() {
+                @Override
+                public void onAdShown() {
+                    onAdShown.run();
+                }
+
+                @Override
+                public void onComplete(boolean adShown) {
+                    onAdClosedOrFailed.run();
+                }
             });
         }
     }

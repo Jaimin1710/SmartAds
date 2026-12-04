@@ -63,6 +63,10 @@ public final class ParallelPriorityAppOpenManager extends ParallelAdLoaderBase<A
     }
 
     public boolean showReadyAd(Activity activity, Runnable onDone) {
+        return showReadyAd(activity, null, onDone);
+    }
+
+    public boolean showReadyAd(Activity activity, Runnable onShown, Runnable onDone) {
         if (!AdUtils.isActivityValid(activity)) {
             return false;
         }
@@ -75,6 +79,9 @@ public final class ParallelPriorityAppOpenManager extends ParallelAdLoaderBase<A
             @Override
             public void onAdShowedFullScreenContent() {
                 AppOpenManager.setAdCurrentlyShowing(true);
+                if (onShown != null) {
+                    onShown.run();
+                }
             }
 
             @Override

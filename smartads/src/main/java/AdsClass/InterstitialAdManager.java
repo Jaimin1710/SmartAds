@@ -29,8 +29,16 @@ import Helpers.SessionManager;
  */
 public final class InterstitialAdManager {
 
+    /**
+     * Fullscreen interstitial lifecycle — same contract as splash/fullscreen host callbacks:
+     * {@link #onAdShown()} when ad is on screen; {@link #onComplete(boolean)} only after
+     * user closes (true) or all providers failed before show (false).
+     */
     public interface Callback {
         void onComplete(boolean adShown);
+
+        default void onAdShown() {
+        }
     }
 
     private InterstitialAdManager() {
@@ -74,15 +82,12 @@ public final class InterstitialAdManager {
             return;
         }
         String fbUnit = SessionManager.getString(activity, SessionManager.KEY_FB_INTER, "");
-        loadTradPlusInterstitial(activity, fbUnit, () -> {
-            if (callback != null) {
-                callback.onComplete(true);
-            }
-        }, () -> {
-            if (callback != null) {
-                callback.onComplete(false);
-            }
-        });
+        loadTradPlusInterstitial(activity, fbUnit, callback,
+                () -> {
+                    if (callback != null) {
+                        callback.onComplete(false);
+                    }
+                });
     }
 
     private static void tryNextProvider(
@@ -107,12 +112,7 @@ public final class InterstitialAdManager {
                 tryNextProvider(activity, chain, index + 1, callback);
                 return;
             }
-            loadGoogleInterstitial(activity, unitId, isAdx,
-                    () -> {
-                        if (callback != null) {
-                            callback.onComplete(true);
-                        }
-                    },
+            loadGoogleInterstitial(activity, unitId, isAdx, callback,
                     () -> tryNextProvider(activity, chain, index + 1, callback));
         } else if (code == 3 || code == 6 || code == 7) {
             String fbUnit = SessionManager.getString(activity, SessionManager.KEY_FB_INTER, "");
@@ -120,12 +120,7 @@ public final class InterstitialAdManager {
                 tryNextProvider(activity, chain, index + 1, callback);
                 return;
             }
-            loadTradPlusInterstitial(activity, fbUnit,
-                    () -> {
-                        if (callback != null) {
-                            callback.onComplete(true);
-                        }
-                    },
+            loadTradPlusInterstitial(activity, fbUnit, callback,
                     () -> tryNextProvider(activity, chain, index + 1, callback));
         } else {
             tryNextProvider(activity, chain, index + 1, callback);
@@ -136,7 +131,7 @@ public final class InterstitialAdManager {
             Activity activity,
             String unitId,
             boolean attachAdxAnalytics,
-            Runnable onShownAndClosed,
+            Callback callback,
             Runnable onFailed
     ) {
         final Context appContext = activity.getApplicationContext();
@@ -144,7 +139,9 @@ public final class InterstitialAdManager {
             @Override
             public void onAdLoaded(@NonNull InterstitialAd interstitialAd) {
                 if (!AdUtils.isActivityValid(activity)) {
-                    onShownAndClosed.run();
+                    if (callback != null) {
+                        callback.onComplete(false);
+                    }
                     return;
                 }
                 if (attachAdxAnalytics) {
@@ -154,12 +151,17 @@ public final class InterstitialAdManager {
                     @Override
                     public void onAdShowedFullScreenContent() {
                         AppOpenManager.setAdCurrentlyShowing(true);
+                        if (callback != null) {
+                            callback.onAdShown();
+                        }
                     }
 
                     @Override
                     public void onAdDismissedFullScreenContent() {
                         AppOpenManager.setAdCurrentlyShowing(false);
-                        onShownAndClosed.run();
+                        if (callback != null) {
+                            callback.onComplete(true);
+                        }
                     }
 
                     @Override
@@ -181,7 +183,7 @@ public final class InterstitialAdManager {
     private static void loadTradPlusInterstitial(
             Activity activity,
             String unitId,
-            Runnable onShownAndClosed,
+            Callback callback,
             Runnable onFailed
     ) {
         if (!SessionManager.isValidUnitId(unitId)) {
@@ -200,6 +202,9 @@ public final class InterstitialAdManager {
                         return;
                     }
                     AppOpenManager.setAdCurrentlyShowing(true);
+                    if (callback != null) {
+                        callback.onAdShown();
+                    }
                     tpInterstitial.showAd(activity, "");
                 }
 
@@ -222,7 +227,9 @@ public final class InterstitialAdManager {
                 public void onAdClosed(TPAdInfo tpAdInfo) {
                     AppOpenManager.setAdCurrentlyShowing(false);
                     tpInterstitial.onDestroy();
-                    onShownAndClosed.run();
+                    if (callback != null) {
+                        callback.onComplete(true);
+                    }
                 }
 
                 @Override
