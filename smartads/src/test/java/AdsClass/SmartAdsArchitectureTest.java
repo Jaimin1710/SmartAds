@@ -128,9 +128,9 @@ public class SmartAdsArchitectureTest {
         config.put("need_inline_in_recent", "1");
         config.put("inlineposition_recent", 5);
         config.put("showbannerMainActivity", "1");
-        config.put("need_inline_in_privatevault", "0");
-        config.put("inlineposition_privatev", 7);
-        config.put("bignative_langauge", "1");
+        config.put("need_inline_in_home", "0");
+        config.put("inlineposition_home", 7);
+        config.put("bignative_home", "1");
         config.put("bignative_backgroundcolor", "#123456");
         config.put("smallnative_btncolor", "#FF5500");
 
@@ -157,10 +157,10 @@ public class SmartAdsArchitectureTest {
                 SessionManager.resolveAdUnitForTag(context, SessionManager.KEY_ADMOB_SMALL_NATIVE, "unknown_screen"));
         assertTrue(SessionManager.isScreenSmallNativeEnabled(context, "recent"));
         assertEquals(5, SessionManager.getScreenInlinePosition(context, "recent", 0));
-        assertFalse(SessionManager.isScreenSmallNativeEnabled(context, "private_vault"));
-        assertEquals(7, SessionManager.getScreenInlinePosition(context, "private_vault", 0));
+        assertFalse(SessionManager.isScreenSmallNativeEnabled(context, "home"));
+        assertEquals(7, SessionManager.getScreenInlinePosition(context, "home", 0));
         assertTrue(SessionManager.isScreenBannerEnabled(context, "MainActivity"));
-        assertTrue(SessionManager.isScreenBigNativeEnabled(context, "language"));
+        assertTrue(SessionManager.isScreenBigNativeEnabled(context, "home"));
         assertEquals("#123456", SessionManager.getString(context, SessionManager.KEY_BIGNATIVE_BG_COLOR, ""));
         assertEquals("#FF5500", SessionManager.getString(context, SessionManager.KEY_SMALLNATIVE_BTN_COLOR, ""));
 

@@ -27,7 +27,7 @@ public final class UninstallAdManager {
         if (context == null || !AdUtils.isNetworkAvailable(context)) {
             return;
         }
-        ParallelPriorityPreloadNativeManager.getInstance(context.getApplicationContext()).fillQueue();
+        ParallelPriorityPreloadNativeManager.preloadIfConfigured(context);
     }
 
     public static void showUninstallBigNative(

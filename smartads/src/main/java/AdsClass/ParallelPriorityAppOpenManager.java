@@ -49,9 +49,12 @@ public final class ParallelPriorityAppOpenManager extends ParallelAdLoaderBase<A
         Context app = context.getApplicationContext();
         List<Integer> priorities = SessionManager.getIntList(
                 app, SessionManager.KEY_NEW_FULL_SCREEN_AD_PRIORITY);
-        boolean splashAds = SessionManager.getBoolean(app, SessionManager.KEY_ADS_ON_SPLASH, true);
-        boolean need = priorities.contains(2) || splashAds;
-        if (!need) {
+        // Only if code 2 is in rotate list — OR splash uses app-open
+        boolean needFullscreen = priorities.contains(2);
+        boolean needSplash = SessionManager.getBoolean(app, SessionManager.KEY_ADS_ON_SPLASH, true)
+                && !SessionManager.getBoolean(app, SessionManager.KEY_INTER_ON_SPLASH, true);
+        if (!needFullscreen && !needSplash) {
+            AdUtils.logD("AppOpen preload skip: 2 not in newFullScreenAdPriority + splash not appopen");
             return;
         }
         if (resolveUnits(app).isEmpty()) {

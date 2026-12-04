@@ -93,6 +93,7 @@ $config = [
         'fullnativeads' => [
             'ca-app-pub-3940256099942544/2247696110|5.0',
         ],
+        // Shared Big+Small native preload IDs. Empty → static admobnative/adxnative via bigNativePriority
         'preloadnativeads' => [],
         'affilateadlogo' => [],
         'affilateadheadline' => [],
@@ -146,16 +147,8 @@ $config = [
         'smallnative_headlinecolor' => '#212121',
         'smallnative_bodylinecolor' => '#757575',
 
-        'showbannerhome' => true,
-        'need_inline_in_home' => true,
-        'inlineposition_home' => 0,
-        'admobsmallnative_home' => 'ca-app-pub-3940256099942544/2247696110',
-        'bignative_home' => true,
-
-        'my_app_feature_x' => true,
-        'max_download_limit' => 35,
-        'theme_color' => '#FF5500',
-        'is_campaign_user' => true,
+        // ===== App-wise params (per app — showbanner*, need_inline_*, inlineposition_*, etc.) =====
+        // Add per host app only — not shared defaults
     ]
 ];
 

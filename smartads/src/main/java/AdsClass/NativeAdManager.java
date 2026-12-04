@@ -150,15 +150,16 @@ public final class NativeAdManager {
             shimmer.startShimmer();
         }
 
-        // Consume preloaded Big Native immediately if enabled and available (skip when overrideChain targets e.g. postcall/uninstall)
-        if (isBig && overrideChain == null && !isPostCallPlacement) {
+        // Shared preload pool (big + small + uninstall). Post-call keeps its own units.
+        // If nothing ready → fall through to on-page load (RecyclerView-safe, never fail only because preload empty).
+        if (!isPostCallPlacement) {
             boolean allowPreload = SessionManager.getBoolean(activity, SessionManager.KEY_NEED_PRELOAD_NTV, true)
                     || SessionManager.getBoolean(activity, SessionManager.KEY_PRELOAD_BIG_NTV, true);
             if (allowPreload) {
                 NativeAd preloaded = ParallelPriorityPreloadNativeManager.getInstance(activity)
                         .consumeReadyPreloadNativeAd();
                 if (preloaded != null) {
-                    bindGoogleNativeAd(activity, preloaded, nativeAdView, shimmer, true);
+                    bindGoogleNativeAd(activity, preloaded, nativeAdView, shimmer, isBig);
                     if (listener != null) {
                         listener.onAdLoaded();
                     }
@@ -217,7 +218,14 @@ public final class NativeAdManager {
 
         int code = chain.get(index);
         if (code == 1 || code == 2) {
-            String unitId = resolveNativeUnitId(activity, code == 1, isBig, isPostCallPlacement, screenTag);
+            String unitId;
+            // Shared preloadnativeads IDs + rotating index for big & small; else static / tag units
+            if (!isPostCallPlacement
+                    && ParallelPriorityPreloadNativeManager.hasPreloadNativeAdsArray(activity)) {
+                unitId = ParallelPriorityPreloadNativeManager.takeNextLiveUnitId(activity);
+            } else {
+                unitId = resolveNativeUnitId(activity, code == 1, isBig, isPostCallPlacement, screenTag);
+            }
             if (!SessionManager.isValidUnitId(unitId)) {
                 tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
                         affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, listener);

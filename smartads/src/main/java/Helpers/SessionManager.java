@@ -407,14 +407,6 @@ public final class SessionManager {
                 return getBoolean(context, key, true);
             }
         }
-        if ("private_vault".equals(lower) || "privatevault".equals(lower)) {
-            if (contains(context, "need_inline_in_privatevault")) {
-                return getBoolean(context, "need_inline_in_privatevault", true);
-            }
-            if (contains(context, "need_inline_in_private_vault")) {
-                return getBoolean(context, "need_inline_in_private_vault", true);
-            }
-        }
         return true;
     }
 
@@ -423,14 +415,6 @@ public final class SessionManager {
             return true;
         }
         String lower = screenTag.toLowerCase();
-        if ("language".equals(lower) || "langauge".equals(lower)) {
-            if (contains(context, "bignative_langauge")) {
-                return getBoolean(context, "bignative_langauge", true);
-            }
-            if (contains(context, "bignative_language")) {
-                return getBoolean(context, "bignative_language", true);
-            }
-        }
         String[] candidateKeys = new String[]{
                 "bignative_" + lower,
                 "bignative_" + screenTag
@@ -455,14 +439,6 @@ public final class SessionManager {
         for (String key : candidateKeys) {
             if (contains(context, key)) {
                 return getInt(context, key, defaultPosition);
-            }
-        }
-        if ("private_vault".equals(lower) || "privatevault".equals(lower) || "privatev".equals(lower)) {
-            if (contains(context, "inlineposition_privatev")) {
-                return getInt(context, "inlineposition_privatev", defaultPosition);
-            }
-            if (contains(context, "inlineposition_private_vault")) {
-                return getInt(context, "inlineposition_private_vault", defaultPosition);
             }
         }
         return defaultPosition;
@@ -534,8 +510,7 @@ public final class SessionManager {
                 || lower.startsWith("smallnativeshow_")
                 || lower.startsWith("inlineadsshow_")
                 || lower.startsWith("showbanner")
-                || lower.equals("bignative_langauge")
-                || lower.equals("bignative_language")
+                || lower.startsWith("bignative_")
                 || lower.startsWith("is")
                 || lower.startsWith("on")
                 || lower.startsWith("ads");

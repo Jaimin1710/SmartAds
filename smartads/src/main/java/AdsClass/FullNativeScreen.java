@@ -2,6 +2,8 @@ package AdsClass;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.CountDownTimer;
 import android.text.TextUtils;
@@ -14,6 +16,7 @@ import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.ViewCompat;
 
 import com.google.android.gms.ads.nativead.MediaView;
 import com.google.android.gms.ads.nativead.NativeAd;
@@ -151,6 +154,9 @@ public class FullNativeScreen extends AppCompatActivity {
             return;
         }
 
+        View root = findViewById(R.id.full_native_root);
+        View cardBg = findViewById(R.id.full_native_card_bg);
+        View bottomStrip = findViewById(R.id.full_ad_bottom);
         NativeAdView adView = findViewById(R.id.full_native_ad_view);
         MediaView mediaView = findViewById(R.id.full_ad_media);
         ImageView iconView = findViewById(R.id.full_ad_app_icon);
@@ -160,6 +166,7 @@ public class FullNativeScreen extends AppCompatActivity {
         TextView tvPrompt = findViewById(R.id.tv_nt_prompt);
 
         populateNativeAdView(nativeAd, adView, mediaView, iconView, headlineView, bodyView, ctaButton);
+        applyBigNativeColors(root, cardBg, bottomStrip, headlineView, bodyView, ctaButton);
 
         boolean showNtPrompt = SessionManager.getBoolean(this, SessionManager.KEY_NT_DIALOG, false);
         String ntText = SessionManager.getString(this, SessionManager.KEY_NT_TEXT, "");
@@ -168,12 +175,14 @@ public class FullNativeScreen extends AppCompatActivity {
             tvPrompt.setVisibility(View.VISIBLE);
         }
 
+        // System back blocked until X is visible (canClose)
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 if (canClose) {
                     finishAndNotify();
                 }
+                // else consume — no close
             }
         });
 
@@ -217,15 +226,70 @@ public class FullNativeScreen extends AppCompatActivity {
         adView.setNativeAd(ad);
     }
 
+    /** Apply API colors: bignative_backgroundcolor / btn / headline / body */
+    private void applyBigNativeColors(
+            View root,
+            View cardBg,
+            View bottomStrip,
+            TextView headlineView,
+            TextView bodyView,
+            Button ctaButton
+    ) {
+        int bg = AdUtils.parseColorSafe(
+                SessionManager.getString(this, SessionManager.KEY_BIGNATIVE_BG_COLOR, "#FFFFFF"),
+                Color.WHITE);
+        int btn = AdUtils.parseColorSafe(
+                SessionManager.getString(this, SessionManager.KEY_BIGNATIVE_BTN_COLOR, "#1A73E8"),
+                Color.parseColor("#1A73E8"));
+        int btnTxt = AdUtils.parseColorSafe(
+                SessionManager.getString(this, SessionManager.KEY_BIGNATIVE_BTN_TEXT_COLOR, "#FFFFFF"),
+                Color.WHITE);
+        int head = AdUtils.parseColorSafe(
+                SessionManager.getString(this, SessionManager.KEY_BIGNATIVE_HEADLINE_COLOR, "#212121"),
+                Color.parseColor("#212121"));
+        int body = AdUtils.parseColorSafe(
+                SessionManager.getString(this, SessionManager.KEY_BIGNATIVE_BODY_COLOR, "#757575"),
+                Color.parseColor("#757575"));
+
+        if (root != null) {
+            root.setBackgroundColor(bg);
+        }
+        if (cardBg != null) {
+            cardBg.setBackgroundColor(bg);
+        }
+        if (bottomStrip != null) {
+            bottomStrip.setBackgroundColor(bg);
+        }
+        if (headlineView != null) {
+            headlineView.setTextColor(head);
+        }
+        if (bodyView != null) {
+            bodyView.setTextColor(body);
+        }
+        if (ctaButton != null) {
+            GradientDrawable shape = new GradientDrawable();
+            shape.setColor(btn);
+            shape.setCornerRadius(AdUtils.dpToPx(this, 12));
+            ctaButton.setBackground(shape);
+            ctaButton.setTextColor(btnTxt);
+            ViewCompat.setBackgroundTintList(ctaButton, null);
+        }
+    }
+
+    /**
+     * Close X appears after {@code nttime} seconds (fallback: closentv / closesec).
+     * Until then system back is disabled.
+     */
     private void setupCloseCountdown() {
         LinearLayout closeWrapper = findViewById(R.id.ll_close_wrapper);
         TextView tvCountdown = findViewById(R.id.tv_close_countdown);
         ImageView ivClose = findViewById(R.id.iv_close_btn);
 
-        int closeSec = SessionManager.getInt(this, SessionManager.KEY_CLOSE_SEC, 0);
-        int closeNtv = SessionManager.getInt(this, SessionManager.KEY_CLOSE_NTV, 0);
+        // Prefer nttime (seconds) as requested
         int ntTime = SessionManager.getInt(this, SessionManager.KEY_NT_TIME, 0);
-        int delaySeconds = closeSec > 0 ? closeSec : (closeNtv > 0 ? closeNtv : Math.max(0, ntTime));
+        int closeNtv = SessionManager.getInt(this, SessionManager.KEY_CLOSE_NTV, 0);
+        int closeSec = SessionManager.getInt(this, SessionManager.KEY_CLOSE_SEC, 0);
+        int delaySeconds = ntTime > 0 ? ntTime : (closeNtv > 0 ? closeNtv : Math.max(0, closeSec));
 
         if (closeWrapper != null) {
             closeWrapper.setOnClickListener(v -> {
@@ -236,11 +300,14 @@ public class FullNativeScreen extends AppCompatActivity {
         }
 
         if (delaySeconds <= 0) {
-            enableCloseButton(tvCountdown, ivClose);
+            enableCloseButton(closeWrapper, tvCountdown, ivClose);
             return;
         }
 
         canClose = false;
+        if (closeWrapper != null) {
+            closeWrapper.setVisibility(View.VISIBLE);
+        }
         if (tvCountdown != null) {
             tvCountdown.setVisibility(View.VISIBLE);
             tvCountdown.setText(String.valueOf(delaySeconds));
@@ -260,14 +327,17 @@ public class FullNativeScreen extends AppCompatActivity {
 
             @Override
             public void onFinish() {
-                enableCloseButton(tvCountdown, ivClose);
+                enableCloseButton(closeWrapper, tvCountdown, ivClose);
             }
         };
         closeTimer.start();
     }
 
-    private void enableCloseButton(TextView tvCountdown, ImageView ivClose) {
+    private void enableCloseButton(View closeWrapper, TextView tvCountdown, ImageView ivClose) {
         canClose = true;
+        if (closeWrapper != null) {
+            closeWrapper.setVisibility(View.VISIBLE);
+        }
         if (tvCountdown != null) {
             tvCountdown.setVisibility(View.GONE);
         }

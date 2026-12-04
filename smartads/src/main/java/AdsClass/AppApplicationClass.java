@@ -115,7 +115,7 @@ public class AppApplicationClass extends Application {
             initTradPlusSafe(appContext);
             initCoreManagers(appContext);
             initFacebookSdkFromCachedJson(appContext);
-            ParallelPriorityPreloadNativeManager.getInstance(appContext).fillQueue();
+            ParallelPriorityPreloadNativeManager.preloadIfConfigured(appContext);
             FullScreenAdPreloader.preloadAll(appContext);
         }, DEFERRED_POST_SPLASH_DELAY_MS);
     }
@@ -157,7 +157,7 @@ public class AppApplicationClass extends Application {
             AdAnalytics.initGlobalTradPlusListener(appContext);
         }
 
-        ParallelPriorityPreloadNativeManager.getInstance(appContext);
+        ParallelPriorityPreloadNativeManager.preloadIfConfigured(appContext);
         FullScreenAdPreloader.preloadAll(appContext);
     }
 

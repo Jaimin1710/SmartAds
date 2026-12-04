@@ -53,6 +53,7 @@ public final class ParallelPriorityNativeManager extends ParallelAdLoaderBase<Na
         List<Integer> priorities = SessionManager.getIntList(
                 appContext, SessionManager.KEY_NEW_FULL_SCREEN_AD_PRIORITY);
         if (!priorities.contains(3)) {
+            AdUtils.logD("FullNative preload skip: 3 not in newFullScreenAdPriority");
             return;
         }
         List<AdUnitEcpmItem> units = resolveUnits(appContext);

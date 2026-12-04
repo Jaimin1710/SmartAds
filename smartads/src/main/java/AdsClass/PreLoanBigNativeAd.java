@@ -22,7 +22,7 @@ public final class PreLoanBigNativeAd {
         if (!needPreload) {
             return;
         }
-        ParallelPriorityPreloadNativeManager.getInstance(appContext).fillQueue();
-        ParallelPriorityNativeManager.getInstance(appContext).fillQueue();
+        // In-app big/small native pool — fullscreen FullNative (code 3) via FullScreenAdPreloader
+        ParallelPriorityPreloadNativeManager.preloadIfConfigured(appContext);
     }
 }

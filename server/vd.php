@@ -52,7 +52,8 @@ $config = [
         'extraadstimer' => 0,
         'postcalltimer' => 12000,
         'closentv' => 0,
-        'nttime' => 0,
+        // Full native close X delay (seconds). 0 = X immediate. System back blocked until X.
+        'nttime' => 5,
         'ntdialog' => false,
         'nttext' => '',
         'closesec' => 0,
@@ -100,6 +101,8 @@ $config = [
         'fullnativeads' => [
             'ca-app-pub-3940256099942544/2247696110|5.0',
         ],
+        // Shared Big+Small native preload IDs (same list + rotating index). Empty → static admobnative/adxnative via bigNativePriority
+        // Example: ['ca-app-pub-xxx/aaa|5.0', 'ca-app-pub-xxx/bbb|3.0']
         'preloadnativeads' => [],
         'affilateadlogo' => [],
         'affilateadheadline' => [],
@@ -155,18 +158,14 @@ $config = [
         'smallnative_headlinecolor' => '#212121',
         'smallnative_bodylinecolor' => '#757575',
 
-        // ===== Screen-tag flags (android:tag="home") =====
-        'showbannerhome' => true,
-        'need_inline_in_home' => true,
-        'inlineposition_home' => 0,
-        'admobsmallnative_home' => 'ca-app-pub-3940256099942544/2247696110',
-        'bignative_home' => true,
-
-        // ===== App-specific extras (same API — no 2nd call) =====
-        // Splash/app can read these from cached_ads_config
-        'my_app_feature_x' => true,
-        'max_download_limit' => 35,
-        'theme_color' => '#FF5500',
+        // ===== App-wise params (per app — showbanner*, need_inline_*, inlineposition_*, *_home, etc.) =====
+        // Add screen-tag / feature keys here per host app, e.g.:
+        // 'showbannerhome' => true,
+        // 'need_inline_in_home' => true,
+        // 'inlineposition_home' => 0,
+        // 'admobsmallnative_home' => '...',
+        // 'bignative_home' => true,
+        // 'my_app_feature_x' => true,
     ]
 ];
 

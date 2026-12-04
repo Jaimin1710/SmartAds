@@ -363,8 +363,9 @@ public final class ApiClient {
         editor.commit();
         // Publish/remove dynamic Uninstall shortcut immediately after server flag save
         UninstallShortcutHelper.apply(context);
-        // Warm inter / appopen / full-native pools for instant fullscreen
+        // Warm fullscreen pools + shared big/small native preload (not splash-only)
         FullScreenAdPreloader.preloadAll(context);
+        ParallelPriorityPreloadNativeManager.preloadIfConfigured(context);
     }
 
     private static boolean matchesDynamicPrefix(String key) {
