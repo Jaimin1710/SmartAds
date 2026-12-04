@@ -65,14 +65,14 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:theme="@style/Theme.SmartAds.NoActionBar" />
+            android:theme="@style/Theme.SmartAds.Fullscreen" />
 
         <activity
             android:name="AdsClass.UninstallFeedbackActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:theme="@style/Theme.SmartAds.NoActionBar" />
+            android:theme="@style/Theme.SmartAds.Fullscreen" />
     </application>
 
 </manifest>

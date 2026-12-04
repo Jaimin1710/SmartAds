@@ -17,8 +17,8 @@
     <string name="sa_uninstall_splash_step_2">Checking account backup…</string>
     <string name="sa_uninstall_splash_step_3">Almost ready…</string>
     <string name="sa_uninstall_preparing">Preparing uninstall…</string>
-    <string name="sa_uninstall_retention_title">Over 90% of users found managing contacts easier with this app</string>
-    <string name="sa_uninstall_retention_message">Don\'t lose your organized contacts — keep them backed up and accessible anytime.</string>
+    <string name="sa_uninstall_retention_title">Over 90% of users love using this app every day</string>
+    <string name="sa_uninstall_retention_message">Don\'t lose your progress — keep everything saved and ready anytime.</string>
     <string name="sa_uninstall_try_again">Try Again</string>
     <string name="sa_uninstall_still">Still want to uninstall</string>
     <string name="sa_uninstall_feedback_header">Feedback</string>

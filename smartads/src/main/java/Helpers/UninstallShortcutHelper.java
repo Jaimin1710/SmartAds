@@ -115,26 +115,28 @@ public final class UninstallShortcutHelper {
     }
 
     /**
-     * Opens system uninstall UI ({@link Intent#ACTION_DELETE}). On failure falls back to app details.
+     * Opens system App Info page for this package ({@link Settings#ACTION_APPLICATION_DETAILS_SETTINGS}).
+     * User can uninstall from there. Falls back to {@link Intent#ACTION_DELETE} if details fails.
      */
     public static void launchSystemUninstall(Context context) {
         if (context == null) {
             return;
         }
         Uri packageUri = Uri.parse("package:" + context.getPackageName());
-        Intent delete = new Intent(Intent.ACTION_DELETE, packageUri);
-        delete.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
-            context.startActivity(delete);
-        } catch (Throwable first) {
-            AdUtils.logE("ACTION_DELETE failed, opening app details", first);
-            try {
-                Intent details = new Intent(
-                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri);
+            Intent details = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri);
+            if (!(context instanceof android.app.Activity)) {
                 details.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                context.startActivity(details);
+            }
+            context.startActivity(details);
+        } catch (Throwable first) {
+            AdUtils.logE("App Info page failed, trying ACTION_DELETE", first);
+            try {
+                Intent delete = new Intent(Intent.ACTION_DELETE, packageUri);
+                delete.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(delete);
             } catch (Throwable second) {
-                AdUtils.logE("Failed to open application details settings", second);
+                AdUtils.logE("Failed to open uninstall / app details", second);
             }
         }
     }

@@ -13,10 +13,11 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.smartads.sdk.R;
 
 import Helpers.AdUtils;
+import Helpers.LaunchRouteHelper;
 
 /**
- * Retention screen (ContactsNewDesign copy): title/subtitle, Try Again (green),
- * Still want to uninstall (grey), big native at bottom. Back / Try Again → Main.
+ * Retention screen: generic keep-app copy, Try Again / back → host home (Main),
+ * Still uninstall → Feedback. Fullscreen immersive; urgent interstitial on actions.
  */
 public class UninstallRetentionActivity extends AppCompatActivity {
 
@@ -26,6 +27,7 @@ public class UninstallRetentionActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_uninstall_retention);
+        AdUtils.applyFullscreenImmersiveFlags(this);
 
         FrameLayout nativeContainer = findViewById(R.id.fl_uninstall_retention_native);
         UninstallAdManager.showUninstallBigNative(this, nativeContainer, null);
@@ -36,7 +38,7 @@ public class UninstallRetentionActivity extends AppCompatActivity {
         View btnBack = findViewById(R.id.iv_uninstall_back);
 
         btnTryAgain.setOnClickListener(v ->
-                runInterstitialThen(() -> goMain(UninstallRetentionActivity.this)));
+                runInterstitialThen(() -> goHome(UninstallRetentionActivity.this)));
 
         btnStill.setOnClickListener(v ->
                 runInterstitialThen(() -> {
@@ -44,14 +46,14 @@ public class UninstallRetentionActivity extends AppCompatActivity {
                     finish();
                 }));
 
-        View.OnClickListener backToMain = v ->
-                runInterstitialThen(() -> goMain(UninstallRetentionActivity.this));
-        btnBack.setOnClickListener(backToMain);
+        View.OnClickListener backToHome = v ->
+                runInterstitialThen(() -> goHome(UninstallRetentionActivity.this));
+        btnBack.setOnClickListener(backToHome);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                runInterstitialThen(() -> goMain(UninstallRetentionActivity.this));
+                runInterstitialThen(() -> goHome(UninstallRetentionActivity.this));
             }
         });
     }
@@ -69,14 +71,21 @@ public class UninstallRetentionActivity extends AppCompatActivity {
         });
     }
 
-    static void goMain(Activity activity) {
+    /**
+     * Opens host home / MainActivity from {@link SmartAdsConfig#setMainActivityClass} /
+     * {@link LaunchRouteHelper#registerRoutes} — never Language / Permission.
+     */
+    static void goHome(Activity activity) {
         if (!AdUtils.isActivityValid(activity)) {
             return;
         }
-        Class<? extends Activity> main = SmartAdsConfig.getInstance().getMainActivityClass();
+        Class<? extends Activity> home = LaunchRouteHelper.getHomeActivityClass();
+        if (home == null) {
+            home = SmartAdsConfig.getInstance().getMainActivityClass();
+        }
         Intent intent;
-        if (main != null) {
-            intent = new Intent(activity, main);
+        if (home != null) {
+            intent = new Intent(activity, home);
         } else {
             intent = activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
         }
@@ -84,8 +93,29 @@ public class UninstallRetentionActivity extends AppCompatActivity {
             activity.finish();
             return;
         }
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP
+                | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                | Intent.FLAG_ACTIVITY_NEW_TASK);
         activity.startActivity(intent);
         activity.finish();
+    }
+
+    /** @deprecated use {@link #goHome(Activity)} */
+    static void goMain(Activity activity) {
+        goHome(activity);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        AdUtils.applyFullscreenImmersiveFlags(this);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            AdUtils.applyFullscreenImmersiveFlags(this);
+        }
     }
 }

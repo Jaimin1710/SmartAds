@@ -39,6 +39,14 @@ public final class LaunchRouteHelper {
         permissionActivityClass = permissionActivity;
         languageActivityClass = languageActivity;
         appLockActivityClass = appLockActivity;
+        if (mainActivity != null) {
+            SmartAdsConfig.getInstance().setMainActivityClass(mainActivity);
+        }
+    }
+
+    /** Host home / Main activity registered via {@link #registerRoutes} or SmartAdsConfig. */
+    public static Class<? extends Activity> getHomeActivityClass() {
+        return getEffectiveMainClass();
     }
 
     public static void setAppLockStateProvider(AppLockStateProvider provider) {

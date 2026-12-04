@@ -18,8 +18,8 @@ import Helpers.AdUtils;
 import Helpers.UninstallShortcutHelper;
 
 /**
- * Feedback screen (ContactsNewDesign copy): selectable MaterialCardView reason rows,
- * Cancel / Uninstall actions, bottom big native (no CardView wrapper around ad).
+ * Feedback screen: selectable reason cards, Cancel → home, Uninstall → App Info page.
+ * Fullscreen immersive; urgent interstitial on back / cancel / uninstall.
  */
 public class UninstallFeedbackActivity extends AppCompatActivity {
 
@@ -84,11 +84,10 @@ public class UninstallFeedbackActivity extends AppCompatActivity {
             }
         }
 
-        // Default select first reason
         selectReason(0, reasonTags[0]);
 
         findViewById(R.id.btnCancelUninstall).setOnClickListener(v ->
-                runInterstitialThen(() -> UninstallRetentionActivity.goMain(this)));
+                runInterstitialThen(() -> UninstallRetentionActivity.goHome(this)));
 
         findViewById(R.id.btnConfirmUninstall).setOnClickListener(v ->
                 runInterstitialThen(() -> {
@@ -98,7 +97,7 @@ public class UninstallFeedbackActivity extends AppCompatActivity {
     }
 
     private void handleBackAction() {
-        runInterstitialThen(() -> UninstallRetentionActivity.goMain(this));
+        runInterstitialThen(() -> UninstallRetentionActivity.goHome(this));
     }
 
     private void selectReason(int selectedIndex, String reasonTag) {

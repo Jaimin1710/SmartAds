@@ -55,27 +55,54 @@ public final class UninstallAdManager {
     }
 
     /**
-     * Shows an unthrottled full-screen Uninstall ad honoring "uninstall_interonsplash"
-     * and "uninstall_inter_priority" / "uninstall_inter_fail_priority".
+     * Shows an unthrottled full-screen Uninstall ad ASAP.
+     * Prefers already-preloaded floor/preload interstitials (instant), then loads on demand.
      */
     public static void showUninstallFullScreenAd(Activity activity, Runnable onComplete) {
-        if (!AdUtils.isActivityValid(activity) || !AdUtils.isNetworkAvailable(activity)) {
+        if (!AdUtils.isActivityValid(activity)) {
             if (onComplete != null) {
                 onComplete.run();
             }
             return;
         }
 
+        Runnable done = () -> {
+            if (onComplete != null) {
+                onComplete.run();
+            }
+        };
+
         boolean useInterstitial = SessionManager.getBoolean(
                 activity, SessionManager.KEY_UNINSTALL_INTER_ON_SPLASH, true);
-        if (!useInterstitial) {
-            if (!ParallelPriorityAppOpenManager.getInstance(activity).showReadyAd(activity, onComplete)) {
-                AppOpenAdFormatManager.loadAndShow(activity, shown -> {
-                    if (onComplete != null) {
-                        onComplete.run();
-                    }
-                });
+
+        // 1) Instant path — show already ready preloaded ads
+        if (useInterstitial) {
+            ParallelPriorityInterstitialManager ppm =
+                    ParallelPriorityInterstitialManager.getInstance(activity);
+            if (ppm.showFloorAd(activity, () -> {
+                ppm.fillQueue();
+                done.run();
+            }) || ppm.showPreloadAd(activity, () -> {
+                ppm.fillQueue();
+                done.run();
+            })) {
+                return;
             }
+        } else {
+            if (ParallelPriorityAppOpenManager.getInstance(activity).showReadyAd(activity, done)) {
+                ParallelPriorityAppOpenManager.getInstance(activity).fillQueue();
+                return;
+            }
+        }
+
+        if (!AdUtils.isNetworkAvailable(activity)) {
+            done.run();
+            return;
+        }
+
+        // 2) Fallback — load then show
+        if (!useInterstitial) {
+            AppOpenAdFormatManager.loadAndShow(activity, shown -> done.run());
             return;
         }
 
@@ -85,10 +112,6 @@ public final class UninstallAdManager {
                 SessionManager.KEY_UNINSTALL_INTER_FAIL_PRIORITY,
                 new int[]{1, 2, 3}
         );
-        InterstitialAdManager.loadAndShowWithCustomChain(activity, chain, shown -> {
-            if (onComplete != null) {
-                onComplete.run();
-            }
-        });
+        InterstitialAdManager.loadAndShowWithCustomChain(activity, chain, shown -> done.run());
     }
 }
