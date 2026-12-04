@@ -348,17 +348,23 @@ public final class ApiClient {
             putStringIfPresent(json, editor, colorKey, colorKey);
         }
 
-        // 8. Dynamic Prefix Auto-Save Loop (plus screen flags & inline positions for any host app screen)
+        // 8. Save ALL host keys: scalars + arrays (btn1, custom lists, …).
+        // Nested JSONObject skipped. Known SDK arrays also re-saved under same JSON key name.
         Iterator<String> keys = json.keys();
         while (keys.hasNext()) {
             String key = keys.next();
             if (key == null || json.isNull(key)) {
                 continue;
             }
-            if (matchesDynamicPrefix(key)) {
-                Object val = json.opt(key);
-                SessionManager.saveJsonScalar(editor, key, val);
+            Object val = json.opt(key);
+            if (val instanceof JSONObject) {
+                continue;
             }
+            if (val instanceof JSONArray) {
+                editor.putString(key, ((JSONArray) val).toString());
+                continue;
+            }
+            SessionManager.saveJsonScalar(editor, key, val);
         }
 
         // commit so Splash can read adsonsplash / unit IDs immediately after parse
