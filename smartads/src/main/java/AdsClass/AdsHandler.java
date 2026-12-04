@@ -133,7 +133,8 @@ public final class AdsHandler {
         final AtomicBoolean completed = new AtomicBoolean(false);
         final AtomicBoolean adShowing = new AtomicBoolean(false);
         final Handler mainHandler = new Handler(Looper.getMainLooper());
-        final FullScreenLoadingDialog dialog = FullScreenLoadingDialog.showSafe(activity, "Ad Loading...");
+        // Do NOT show FullScreenLoadingDialog here — it paints a dark overlay and hides
+        // the host's custom splash XML. Keep splash UI visible until the ad appears.
 
         // Load timeout ONLY if ad never appeared (must NOT fire while ad is on screen)
         final Runnable timeoutGuard = () -> {
@@ -144,7 +145,6 @@ public final class AdsHandler {
             if (!completed.compareAndSet(false, true)) {
                 return;
             }
-            FullScreenLoadingDialog.dismissSafe(dialog, activity);
             lastFullScreenAdTimeMs = SystemClock.elapsedRealtime();
             runSafe(onComplete);
         };
@@ -155,7 +155,6 @@ public final class AdsHandler {
                 return;
             }
             mainHandler.removeCallbacks(timeoutGuard);
-            FullScreenLoadingDialog.dismissSafe(dialog, activity);
             lastFullScreenAdTimeMs = SystemClock.elapsedRealtime();
             AdUtils.logD("SplashAd closed/failed → IntentAhead");
             runSafe(onComplete);
@@ -165,7 +164,6 @@ public final class AdsHandler {
             adShowing.set(true);
             // Cancel load-timeout — wait for dismiss callback (same as ShowFullScreenAd)
             mainHandler.removeCallbacks(timeoutGuard);
-            FullScreenLoadingDialog.dismissSafe(dialog, activity);
             AdUtils.logD("SplashAd shown — waiting for user close before IntentAhead");
         };
 
