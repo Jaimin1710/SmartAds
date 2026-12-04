@@ -304,25 +304,22 @@ public class FullNativeScreen extends AppCompatActivity {
             return;
         }
 
+        // No timer digits — keep close control invisible until nttime, then show X only
         canClose = false;
-        if (closeWrapper != null) {
-            closeWrapper.setVisibility(View.VISIBLE);
-        }
         if (tvCountdown != null) {
-            tvCountdown.setVisibility(View.VISIBLE);
-            tvCountdown.setText(String.valueOf(delaySeconds));
+            tvCountdown.setVisibility(View.GONE);
         }
         if (ivClose != null) {
             ivClose.setVisibility(View.GONE);
+        }
+        if (closeWrapper != null) {
+            closeWrapper.setVisibility(View.INVISIBLE);
         }
 
         closeTimer = new CountDownTimer(delaySeconds * 1000L, 1000L) {
             @Override
             public void onTick(long millisUntilFinished) {
-                int remaining = (int) Math.ceil(millisUntilFinished / 1000.0);
-                if (tvCountdown != null) {
-                    tvCountdown.setText(String.valueOf(Math.max(1, remaining)));
-                }
+                // silent wait — no countdown UI
             }
 
             @Override

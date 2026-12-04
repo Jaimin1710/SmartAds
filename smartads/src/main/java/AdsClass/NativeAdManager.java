@@ -413,19 +413,42 @@ public final class NativeAdManager {
         adView.setCallToActionView(ctaButton);
         adView.setIconView(iconView);
 
-        // AdMob/AdX: custom ntv image only when isntvimg=true (+ ntvimageList)
-        if (mediaView != null) {
-            adView.setMediaView(mediaView);
-            String customImageUrl = getNextNetworkCustomNativeImage(activity);
-            if (!TextUtils.isEmpty(customImageUrl) && customImgView != null) {
-                mediaView.setVisibility(View.GONE);
-                customImgView.setVisibility(View.VISIBLE);
+        // Match SAX AdsHandler: isntvimg → custom image VISIBLE, MediaView INVISIBLE (not GONE)
+        final boolean isNtvImg = SessionManager.getBoolean(activity, SessionManager.KEY_IS_NTV_IMG, false);
+        final String customImageUrl = isNtvImg ? takeNextNtvImageUrl(activity) : "";
+
+        if (isNtvImg && customImgView != null && mediaView != null) {
+            View mediaParent = customImgView.getParent() instanceof View
+                    ? (View) customImgView.getParent() : null;
+            if (mediaParent != null) {
+                mediaParent.setVisibility(View.VISIBLE);
+            }
+            customImgView.setVisibility(View.VISIBLE);
+            mediaView.setVisibility(View.INVISIBLE);
+            if (AdUtils.isActivityValid(activity) && !TextUtils.isEmpty(customImageUrl)) {
+                AdUtils.logD("isntvimg Glide load url=" + customImageUrl);
                 Glide.with(activity).load(customImageUrl).into(customImgView);
-            } else {
-                mediaView.setVisibility(View.VISIBLE);
-                if (customImgView != null) {
-                    customImgView.setVisibility(View.GONE);
-                }
+            }
+        } else if (isNtvImg && !isBig && iconView != null && !TextUtils.isEmpty(customImageUrl)) {
+            // SAX small-native path: Glide into icon
+            iconView.setVisibility(View.VISIBLE);
+            if (AdUtils.isActivityValid(activity)) {
+                Glide.with(activity).load(customImageUrl).into(iconView);
+            }
+            if (mediaView != null) {
+                mediaView.setVisibility(View.INVISIBLE);
+            }
+            if (customImgView != null) {
+                customImgView.setVisibility(View.INVISIBLE);
+            }
+        } else if (mediaView != null) {
+            if (customImgView != null) {
+                customImgView.setVisibility(View.INVISIBLE);
+            }
+            mediaView.setVisibility(View.VISIBLE);
+            adView.setMediaView(mediaView);
+            if (nativeAd.getMediaContent() != null) {
+                mediaView.setMediaContent(nativeAd.getMediaContent());
             }
         }
 
@@ -437,7 +460,7 @@ public final class NativeAdManager {
                 bodyView.setVisibility(View.VISIBLE);
                 bodyView.setText(nativeAd.getBody());
             } else {
-                bodyView.setVisibility(View.GONE);
+                bodyView.setVisibility(View.INVISIBLE);
             }
         }
         if (ctaButton != null) {
@@ -448,17 +471,26 @@ public final class NativeAdManager {
                 ctaButton.setVisibility(View.INVISIBLE);
             }
         }
-        if (iconView != null) {
+        if (iconView != null && !(isNtvImg && !isBig && !TextUtils.isEmpty(customImageUrl))) {
             if (nativeAd.getIcon() != null) {
                 iconView.setVisibility(View.VISIBLE);
                 iconView.setImageDrawable(nativeAd.getIcon().getDrawable());
             } else {
-                iconView.setVisibility(View.GONE);
+                iconView.setVisibility(View.INVISIBLE);
             }
         }
 
         applyNativeServerColors(activity, isBig, cardRoot, headlineView, bodyView, ctaButton);
         adView.setNativeAd(nativeAd);
+
+        // Re-assert after setNativeAd (same as SAX intent — keep media INVISIBLE, custom on top)
+        if (isNtvImg && customImgView != null && mediaView != null) {
+            mediaView.setVisibility(View.INVISIBLE);
+            customImgView.setVisibility(View.VISIBLE);
+            if (AdUtils.isActivityValid(activity) && !TextUtils.isEmpty(customImageUrl)) {
+                Glide.with(activity).load(customImageUrl).into(customImgView);
+            }
+        }
     }
 
     private static void loadTradPlusNativeAd(
@@ -617,14 +649,18 @@ public final class NativeAdManager {
     }
 
     /**
-     * AdMob / AdX / FB only — requires {@code isntvimg=true} + {@code ntvimageList}.
+     * AdMob / AdX / FB only — requires {@code isntvimg=true} + {@code ntvimageList}/{@code ntvimage}.
      * Qureka/affiliate must NOT call this.
      */
     private static synchronized String getNextNetworkCustomNativeImage(Context context) {
         if (!SessionManager.getBoolean(context, SessionManager.KEY_IS_NTV_IMG, false)) {
             return "";
         }
-        return takeNextNtvImageUrl(context);
+        String url = takeNextNtvImageUrl(context);
+        if (TextUtils.isEmpty(url)) {
+            AdUtils.logD("isntvimg=true but ntvimageList/ntvimage empty");
+        }
+        return url;
     }
 
     /** Qureka/affiliate (code 4) — no isntvimg check. */

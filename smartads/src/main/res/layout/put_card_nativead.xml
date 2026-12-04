@@ -73,7 +73,7 @@
                         android:layout_height="match_parent"
                         android:contentDescription="@null"
                         android:scaleType="centerCrop"
-                        android:visibility="gone" />
+                        android:visibility="invisible" />
 
                     <TextView
                         android:id="@+id/ad_badge"

@@ -282,7 +282,9 @@ public final class ApiClient {
         putArrayIfPresent(json, editor, SessionManager.KEY_AFFILIATE_SUBTEXT, "affilateadsubtext");
         putArrayIfPresent(json, editor, SessionManager.KEY_AFFILIATE_BUTTON, "affilateadbutton");
         putArrayIfPresent(json, editor, SessionManager.KEY_QUREKA_LINKS, "qurekalinks", "qurekaLinks");
-        putArrayIfPresent(json, editor, SessionManager.KEY_NTV_IMAGE_LIST, "ntvimageList");
+        // SAX apps used "ntvimage"; library also accepts ntvimageList
+        putArrayIfPresent(json, editor, SessionManager.KEY_NTV_IMAGE_LIST,
+                "ntvimageList", "ntvimage", "ntvImageList", "ntvimagelist");
 
         // 6. Single Ad Unit IDs
         String[] singleUnitKeys = new String[]{
