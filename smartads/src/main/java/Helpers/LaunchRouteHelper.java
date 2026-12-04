@@ -20,38 +20,14 @@ public final class LaunchRouteHelper {
         boolean isAppLockRequired(Context context);
     }
 
-    private static volatile Class<? extends Activity> mainActivityClass;
-    private static volatile Class<? extends Activity> permissionActivityClass;
-    private static volatile Class<? extends Activity> languageActivityClass;
-    private static volatile Class<? extends Activity> appLockActivityClass;
     private static volatile AppLockStateProvider appLockStateProvider;
 
     private LaunchRouteHelper() {
     }
 
-    /**
-     * @deprecated Use {@link SmartAdsConfig#setMainActivityClass(Class)} only.
-     * Splash navigation is host-owned via {@link SmartAdsConfig.OnSplashInitializeComplete}.
-     */
-    @Deprecated
-    public static void registerRoutes(
-            Class<? extends Activity> mainActivity,
-            Class<? extends Activity> permissionActivity,
-            Class<? extends Activity> languageActivity,
-            Class<? extends Activity> appLockActivity
-    ) {
-        mainActivityClass = mainActivity;
-        permissionActivityClass = permissionActivity;
-        languageActivityClass = languageActivity;
-        appLockActivityClass = appLockActivity;
-        if (mainActivity != null) {
-            SmartAdsConfig.getInstance().setMainActivityClass(mainActivity);
-        }
-    }
-
     /** Host home from {@link SmartAdsConfig#setMainActivityClass(Class)}. */
     public static Class<? extends Activity> getHomeActivityClass() {
-        return getEffectiveMainClass();
+        return SmartAdsConfig.getInstance().getMainActivityClass();
     }
 
     public static void setAppLockStateProvider(AppLockStateProvider provider) {
@@ -186,26 +162,18 @@ public final class LaunchRouteHelper {
     }
 
     private static Class<? extends Activity> getEffectiveMainClass() {
-        return mainActivityClass != null
-                ? mainActivityClass
-                : SmartAdsConfig.getInstance().getMainActivityClass();
+        return SmartAdsConfig.getInstance().getMainActivityClass();
     }
 
     private static Class<? extends Activity> getEffectivePermissionClass() {
-        return permissionActivityClass != null
-                ? permissionActivityClass
-                : SmartAdsConfig.getInstance().getPermissionActivityClass();
+        return SmartAdsConfig.getInstance().getPermissionActivityClass();
     }
 
     private static Class<? extends Activity> getEffectiveLanguageClass() {
-        return languageActivityClass != null
-                ? languageActivityClass
-                : SmartAdsConfig.getInstance().getLanguageActivityClass();
+        return SmartAdsConfig.getInstance().getLanguageActivityClass();
     }
 
     private static Class<? extends Activity> getEffectiveAppLockClass() {
-        return appLockActivityClass != null
-                ? appLockActivityClass
-                : SmartAdsConfig.getInstance().getAppLockActivityClass();
+        return SmartAdsConfig.getInstance().getAppLockActivityClass();
     }
 }

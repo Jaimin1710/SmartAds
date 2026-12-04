@@ -72,8 +72,9 @@ $config = [
         'smallNativeFailPriority' => [1],
         'bigNativePriority' => [1, 2],
         'bigNativeFailPriority' => [1],
-        'interstitialPriority' => [1, 7],
-        'interstitialFailPriority' => [1],
+        // interstitialPriority codes: 1=AdMob, 2=AdX, 3=TradPlus/FB (7 also accepted as TradPlus)
+        'interstitialPriority' => [1, 2, 3],
+        'interstitialFailPriority' => [1, 2],
         'rewardedPriority' => [1],
         'rewardedFailPriority' => [1],
         'appOpenPriority' => [1, 3],

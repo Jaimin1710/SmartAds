@@ -169,8 +169,10 @@ public class SplashActivity extends AppCompatActivity {
     }
 
     protected void CheckAndShow() {
+        // Parsed config already in prefs. adsonsplash=false → next screen; else show ad first.
         boolean adsOnSplash = SessionManager.getBoolean(this, SessionManager.KEY_ADS_ON_SPLASH, true);
         if (!adsOnSplash) {
+            AdUtils.logD("CheckAndShow: adsonsplash=false → IntentAhead");
             IntentAhead();
             return;
         }
@@ -179,11 +181,12 @@ public class SplashActivity extends AppCompatActivity {
     }
 
     protected void ShowSplashAd() {
+        // onComplete = IntentAhead ONLY after ad closed / load fail / timeout — never before
         AdsHandler.ShowSplashAdSpecial(this, this::IntentAhead);
     }
 
     /**
-     * After splash ads: mark first-run done, then notify host via OnSplashInitializeComplete.
+     * After splash ads closed (or skipped): mark first-run done, then host OnSplashInitializeComplete.
      * Library does NOT auto-open Language/Permission/Main — host navigates in the callback.
      */
     protected void IntentAhead() {

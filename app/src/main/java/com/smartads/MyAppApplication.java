@@ -7,7 +7,7 @@ import AdsClass.AppApplicationClass;
 import AdsClass.SmartAdsConfig;
 
 /**
- * Sample host Application — init SmartAdsConfig only (no registerRoutes).
+ * Sample host Application — init SmartAdsConfig only.
  * After splash API/cache + splash ads, OnSplashInitializeComplete opens host screens.
  */
 public class MyAppApplication extends AppApplicationClass {

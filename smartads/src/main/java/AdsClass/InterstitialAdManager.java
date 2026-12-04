@@ -98,6 +98,7 @@ public final class InterstitialAdManager {
             return;
         }
         int code = chain.get(index);
+        // interstitialPriority: 1=AdMob, 2=AdX, 3=TradPlus/FB (7 also accepted as TradPlus alias)
         if (code == 1 || code == 2) {
             String key = (code == 1) ? SessionManager.KEY_ADMOB_INTER : SessionManager.KEY_ADX_INTER;
             String unitId = SessionManager.getString(activity, key, "");
@@ -113,7 +114,7 @@ public final class InterstitialAdManager {
                         }
                     },
                     () -> tryNextProvider(activity, chain, index + 1, callback));
-        } else if (code == 3) {
+        } else if (code == 3 || code == 6 || code == 7) {
             String fbUnit = SessionManager.getString(activity, SessionManager.KEY_FB_INTER, "");
             if (!SessionManager.isValidUnitId(fbUnit)) {
                 tryNextProvider(activity, chain, index + 1, callback);

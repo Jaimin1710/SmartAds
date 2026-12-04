@@ -363,7 +363,8 @@ public final class ApiClient {
             }
         }
 
-        editor.apply();
+        // commit so Splash can read adsonsplash / unit IDs immediately after parse
+        editor.commit();
         // Publish/remove dynamic Uninstall shortcut immediately after server flag save
         UninstallShortcutHelper.apply(context);
     }

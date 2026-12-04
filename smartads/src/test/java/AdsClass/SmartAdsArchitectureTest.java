@@ -44,13 +44,11 @@ public class SmartAdsArchitectureTest {
         SmartAdsConfig.getInstance()
                 .setFallbackBaseUrl("https://cdn.example.com/v1/")
                 .setOrganicFilename("contact.php")
-                .setCampaignFilename("mcontact.php");
-        LaunchRouteHelper.registerRoutes(
-                DummyMainActivity.class,
-                DummyPermissionActivity.class,
-                DummyLanguageActivity.class,
-                DummyAppLockActivity.class
-        );
+                .setCampaignFilename("mcontact.php")
+                .setMainActivityClass(DummyMainActivity.class)
+                .setPermissionActivityClass(DummyPermissionActivity.class)
+                .setLanguageActivityClass(DummyLanguageActivity.class)
+                .setAppLockActivityClass(DummyAppLockActivity.class);
         LaunchRouteHelper.setAppLockStateProvider(null);
     }
 
