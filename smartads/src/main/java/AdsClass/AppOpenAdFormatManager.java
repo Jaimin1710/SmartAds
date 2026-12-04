@@ -39,7 +39,7 @@ public final class AppOpenAdFormatManager {
             }
             return;
         }
-        List<Integer> chain = InterstitialAdManager.buildPriorityChain(
+        List<Integer> chain = InterstitialAdManager.buildRotatedShowChain(
                 activity,
                 SessionManager.KEY_APP_OPEN_PRIORITY,
                 SessionManager.KEY_APP_OPEN_FAIL_PRIORITY,

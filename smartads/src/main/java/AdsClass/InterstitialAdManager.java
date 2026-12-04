@@ -19,6 +19,8 @@ import com.tradplus.ads.open.interstitial.TPInterstitial;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import Helpers.AdUtils;
 import Helpers.SessionManager;
@@ -41,6 +43,9 @@ public final class InterstitialAdManager {
         }
     }
 
+    /** Per-primary-key round-robin cursor (banner / inter / appopen / reward / uninstall / native). */
+    private static final Map<String, Integer> ROTATE_CURSORS = new ConcurrentHashMap<>();
+
     private InterstitialAdManager() {
     }
 
@@ -51,7 +56,7 @@ public final class InterstitialAdManager {
             }
             return;
         }
-        List<Integer> chain = buildPriorityChain(
+        List<Integer> chain = buildRotatedShowChain(
                 activity,
                 SessionManager.KEY_INTERSTITIAL_PRIORITY,
                 SessionManager.KEY_INTERSTITIAL_FAIL_PRIORITY,
@@ -254,6 +259,10 @@ public final class InterstitialAdManager {
         }
     }
 
+    /**
+     * Legacy waterfall: primary + fail merged into one list (kept for rare callers).
+     * Prefer {@link #buildRotatedShowChain} for show-time rotate.
+     */
     static List<Integer> buildPriorityChain(
             Context context,
             String primaryKey,
@@ -273,5 +282,45 @@ public final class InterstitialAdManager {
             }
         }
         return Collections.unmodifiableList(combined);
+    }
+
+    /**
+     * Round-robin per show (like fullscreen / big native):
+     * next code from {@code primaryKey}, then only {@code failKey} waterfall if that turn fails.
+     * Example: primary=[1,5] fail=[1] → show1=1(+fail), show2=5(+fail), show3=1…
+     */
+    static List<Integer> buildRotatedShowChain(
+            Context context,
+            String primaryKey,
+            String failKey,
+            int[] fallbackOrder
+    ) {
+        List<Integer> primary = new ArrayList<>(SessionManager.getIntList(context, primaryKey));
+        if (primary.isEmpty() && fallbackOrder != null) {
+            for (int code : fallbackOrder) {
+                primary.add(code);
+            }
+        }
+        if (primary.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        int cursor = ROTATE_CURSORS.getOrDefault(primaryKey, 0);
+        int index = Math.floorMod(cursor, primary.size());
+        ROTATE_CURSORS.put(primaryKey, (index + 1) % primary.size());
+        int turnCode = primary.get(index);
+
+        List<Integer> chain = new ArrayList<>();
+        chain.add(turnCode);
+        if (failKey != null) {
+            for (Integer failCode : SessionManager.getIntList(context, failKey)) {
+                if (failCode != null && !chain.contains(failCode)) {
+                    chain.add(failCode);
+                }
+            }
+        }
+        AdUtils.logD("Rotate key=" + primaryKey + " index=" + index
+                + " code=" + turnCode + " chain=" + chain);
+        return Collections.unmodifiableList(chain);
     }
 }

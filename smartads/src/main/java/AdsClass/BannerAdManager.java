@@ -75,7 +75,7 @@ public final class BannerAdManager {
             return;
         }
 
-        List<Integer> chain = InterstitialAdManager.buildPriorityChain(
+        List<Integer> chain = InterstitialAdManager.buildRotatedShowChain(
                 activity,
                 SessionManager.KEY_BANNER_PRIORITY,
                 SessionManager.KEY_BANNER_FAIL_PRIORITY,
@@ -198,6 +198,37 @@ public final class BannerAdManager {
                 return;
             }
             loadTradPlusBanner(activity, bannerSlot, shimmer, unitId,
+                    () -> {
+                        if (listener != null) {
+                            listener.onAdLoaded();
+                        }
+                    },
+                    () -> tryNextProvider(activity, outerContainer, shimmer, bannerSlot, screenTag,
+                            chain, index + 1, explicitSize, useAdaptive, isPostCallPlacement, listener));
+        } else if (code == 5 || code == 6) {
+            // 5 = Adaptive banner, 6 = Medium Rectangle (AdMob unit; AdX adaptive as fallback)
+            boolean forceAdaptive = (code == 5);
+            AdSize forceSize = (code == 6) ? AdSize.MEDIUM_RECTANGLE : explicitSize;
+            String unitId = SessionManager.resolveAdUnitForTag(activity,
+                    forceAdaptive
+                            ? SessionManager.KEY_ADMOB_ADAPTIVE_BANNER
+                            : SessionManager.KEY_ADMOB_BANNER,
+                    screenTag);
+            if (!SessionManager.isValidUnitId(unitId) && forceAdaptive) {
+                unitId = SessionManager.resolveAdUnitForTag(
+                        activity, SessionManager.KEY_ADX_ADAPTIVE_BANNER, screenTag);
+            }
+            if (!SessionManager.isValidUnitId(unitId)) {
+                unitId = SessionManager.resolveAdUnitForTag(
+                        activity, SessionManager.KEY_ADMOB_BANNER, screenTag);
+            }
+            if (!SessionManager.isValidUnitId(unitId)) {
+                tryNextProvider(activity, outerContainer, shimmer, bannerSlot, screenTag,
+                        chain, index + 1, explicitSize, useAdaptive, isPostCallPlacement, listener);
+                return;
+            }
+            AdSize resolvedSize = resolveAdSize(activity, outerContainer, forceSize, forceAdaptive);
+            loadGoogleBanner(activity, bannerSlot, shimmer, unitId, resolvedSize, false,
                     () -> {
                         if (listener != null) {
                             listener.onAdLoaded();

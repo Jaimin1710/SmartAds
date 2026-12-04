@@ -41,7 +41,7 @@ public final class UninstallAdManager {
             }
             return;
         }
-        List<Integer> chain = InterstitialAdManager.buildPriorityChain(
+        List<Integer> chain = InterstitialAdManager.buildRotatedShowChain(
                 activity,
                 SessionManager.KEY_UNINSTALL_NATIVE_PRIORITY,
                 SessionManager.KEY_UNINSTALL_NATIVE_FAIL_PRIORITY,
@@ -105,7 +105,7 @@ public final class UninstallAdManager {
             return;
         }
 
-        List<Integer> chain = InterstitialAdManager.buildPriorityChain(
+        List<Integer> chain = InterstitialAdManager.buildRotatedShowChain(
                 activity,
                 SessionManager.KEY_UNINSTALL_INTER_PRIORITY,
                 SessionManager.KEY_UNINSTALL_INTER_FAIL_PRIORITY,
