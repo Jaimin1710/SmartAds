@@ -59,9 +59,9 @@ $config = [
         'iscustomtabextraads' => false,
         'affilateadlink' => '',
 
-        // ===== Fullscreen: rotate start, WATERFALL until one shows. Codes:
-        // 1=Interstitial, 2=AppOpen, 3=FullNative, 4=Qureka CustomTab, 5=Rewarded
-        'newFullScreenAdPriority' => [1, 2, 3],
+        // ===== Fullscreen ROUND-ROBIN. Soft-fallback if that format fails.
+        // 1=Inter 2=AppOpen 3=FullNative 4=Qureka 5=Rewarded
+        'newFullScreenAdPriority' => [1, 2, 3, 4],
         'bannerPriority' => [1, 5],
         'bannerFailPriority' => [1],
         'smallNativePriority' => [1, 2],
@@ -90,13 +90,17 @@ $config = [
         // Fullscreen PRELOAD pools (empty → uses single admob/adx/fb unit IDs)
         'preLoadInterAdUnits' => [],
         'preLoadAppOpenAdUnits' => [],
-        'fullnativeads' => [],
+        'fullnativeads' => [
+            'ca-app-pub-3940256099942544/2247696110|5.0',
+        ],
         'preloadnativeads' => [],
         'affilateadlogo' => [],
         'affilateadheadline' => [],
         'affilateadsubtext' => [],
         'affilateadbutton' => [],
-        'qurekalinks' => [],
+        'qurekalinks' => [
+            'https://www.google.com',
+        ],
         'ntvimageList' => [],
 
         // ===== Ad units (Google TEST IDs below — replace for production) =====

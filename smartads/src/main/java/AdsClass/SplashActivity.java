@@ -56,9 +56,9 @@ public class SplashActivity extends AppCompatActivity {
             return;
         }
 
-        AdUtils.applyFullscreenImmersiveFlags(this);
         int customLayout = SmartAdsConfig.getInstance().getSplashLayoutResId();
         setContentView(customLayout != 0 ? customLayout : R.layout.activity_start_main);
+        AdUtils.applyFullscreenImmersiveFlags(this);
         applyDefaultSplashBranding();
         AppApplicationClass.initTradPlusSafe(appContext);
 

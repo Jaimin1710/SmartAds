@@ -5,6 +5,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.text.TextUtils;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -16,9 +17,9 @@ import Helpers.SessionManager;
 /**
  * Splash + fullscreen facade.
  * <p>
- * Fullscreen: gated by {@code intercnt}/{@code bcnt}, then waterfall
- * {@code newFullScreenAdPriority} from rotating start index until one format shows
- * (or all fail). Codes: 1=Inter, 2=AppOpen, 3=FullNative, 4=Qureka CT, 5=Rewarded.
+ * Fullscreen: gated by {@code intercnt}/{@code bcnt}, then round-robin on
+ * {@code newFullScreenAdPriority} (each click advances one index). Soft-fallback
+ * only if that format fails. 1=Inter 2=AppOpen 3=FullNative 4=Qureka 5=Rewarded.
  */
 public final class AdsHandler {
 
@@ -210,30 +211,34 @@ public final class AdsHandler {
             Runnable onClosed,
             Runnable onFailed
     ) {
+        Runnable live = () -> {
+            AdUtils.logD("Inter live load");
+            ParallelPriorityInterstitialManager.preloadIfConfigured(activity);
+            InterstitialAdManager.loadAndShow(activity, new InterstitialAdManager.Callback() {
+                @Override
+                public void onAdShown() {
+                    if (onAdShown != null) {
+                        onAdShown.run();
+                    }
+                }
+
+                @Override
+                public void onComplete(boolean adShown) {
+                    if (adShown) {
+                        onClosed.run();
+                    } else {
+                        onFailed.run();
+                    }
+                }
+            });
+        };
+        // Preload show-fail → still try live for this format (don't jump to inter yet)
         if (ParallelPriorityInterstitialManager.getInstance(activity)
-                .showReadyAd(activity, onAdShown, onClosed, onFailed)) {
+                .showReadyAd(activity, onAdShown, onClosed, live)) {
             AdUtils.logD("Showing PRELOADED interstitial");
             return;
         }
-        AdUtils.logD("Inter preload miss — live load");
-        ParallelPriorityInterstitialManager.preloadIfConfigured(activity);
-        InterstitialAdManager.loadAndShow(activity, new InterstitialAdManager.Callback() {
-            @Override
-            public void onAdShown() {
-                if (onAdShown != null) {
-                    onAdShown.run();
-                }
-            }
-
-            @Override
-            public void onComplete(boolean adShown) {
-                if (adShown) {
-                    onClosed.run();
-                } else {
-                    onFailed.run();
-                }
-            }
-        });
+        live.run();
     }
 
     private static void showAppOpenPreloadOrLive(
@@ -242,35 +247,38 @@ public final class AdsHandler {
             Runnable onClosed,
             Runnable onFailed
     ) {
+        Runnable live = () -> {
+            AdUtils.logD("AppOpen live load");
+            ParallelPriorityAppOpenManager.preloadIfConfigured(activity);
+            AppOpenAdFormatManager.loadAndShow(activity, new AppOpenAdFormatManager.Callback() {
+                @Override
+                public void onAdShown() {
+                    if (onAdShown != null) {
+                        onAdShown.run();
+                    }
+                }
+
+                @Override
+                public void onComplete(boolean adShown) {
+                    if (adShown) {
+                        onClosed.run();
+                    } else {
+                        onFailed.run();
+                    }
+                }
+            });
+        };
         if (ParallelPriorityAppOpenManager.getInstance(activity)
-                .showReadyAd(activity, onAdShown, onClosed, onFailed)) {
+                .showReadyAd(activity, onAdShown, onClosed, live)) {
             AdUtils.logD("Showing PRELOADED appopen");
             return;
         }
-        AdUtils.logD("AppOpen preload miss — live load");
-        ParallelPriorityAppOpenManager.preloadIfConfigured(activity);
-        AppOpenAdFormatManager.loadAndShow(activity, new AppOpenAdFormatManager.Callback() {
-            @Override
-            public void onAdShown() {
-                if (onAdShown != null) {
-                    onAdShown.run();
-                }
-            }
-
-            @Override
-            public void onComplete(boolean adShown) {
-                if (adShown) {
-                    onClosed.run();
-                } else {
-                    onFailed.run();
-                }
-            }
-        });
+        live.run();
     }
 
     /**
-     * Rotate start index each click, then waterfall through the full list until one shows.
-     * That keeps order fair while maximizing show-rate on every gated click.
+     * STRICT round-robin: click N → ONLY priorities[N % size].
+     * Never falls through to Inter on Native/Qureka turn (that looked like "only AdMob inter").
      */
     private static void dispatchFullScreenPriorityList(Activity activity, Runnable onComplete) {
         if (!AdUtils.isActivityValid(activity)) {
@@ -280,56 +288,31 @@ public final class AdsHandler {
         List<Integer> priorities = SessionManager.getIntList(
                 activity, SessionManager.KEY_NEW_FULL_SCREEN_AD_PRIORITY);
         if (priorities.isEmpty()) {
-            // Default: preloaded inter → preloaded appopen → live fallbacks inside helpers
             showInterPreloadOrLive(activity, null,
                     () -> {
                         lastFullScreenAdTimeMs = SystemClock.elapsedRealtime();
                         runSafe(onComplete);
                     },
-                    () -> showAppOpenPreloadOrLive(activity, null,
-                            () -> {
-                                lastFullScreenAdTimeMs = SystemClock.elapsedRealtime();
-                                runSafe(onComplete);
-                            },
-                            onComplete));
+                    onComplete);
             return;
         }
 
         int startIndex = rotationCursor % priorities.size();
         rotationCursor = (rotationCursor + 1) % priorities.size();
-        AdUtils.logD("FullScreen waterfall startIndex=" + startIndex + " list=" + priorities);
-        tryPriorityWaterfall(activity, priorities, startIndex, 0, onComplete);
-    }
+        int code = priorities.get(startIndex);
+        AdUtils.logD("FullScreen STRICT rotate index=" + startIndex + " code=" + code
+                + " list=" + priorities);
 
-    private static void tryPriorityWaterfall(
-            Activity activity,
-            List<Integer> priorities,
-            int startIndex,
-            int offset,
-            Runnable onComplete
-    ) {
-        if (!AdUtils.isActivityValid(activity) || offset >= priorities.size()) {
-            AdUtils.logD("FullScreen waterfall exhausted — no ad shown");
-            runSafe(onComplete);
-            return;
-        }
-        int idx = (startIndex + offset) % priorities.size();
-        int code = priorities.get(idx);
-        AdUtils.logD("FullScreen try offset=" + offset + " code=" + code);
-
-        Runnable onShownClosed = () -> {
+        Runnable done = () -> {
             lastFullScreenAdTimeMs = SystemClock.elapsedRealtime();
             runSafe(onComplete);
         };
-        Runnable onFormatFailed = () ->
-                tryPriorityWaterfall(activity, priorities, startIndex, offset + 1, onComplete);
-
-        executePriorityCode(activity, code, onShownClosed, onFormatFailed);
+        // Fail of this format → finish click (NO jump to AdMob inter)
+        executePriorityCode(activity, code, done, done);
     }
 
     /**
      * 1 Interstitial, 2 AppOpen, 3 Full native, 4 Qureka CT, 5 Rewarded.
-     * onFallback = try next format in waterfall (show-rate).
      */
     private static void executePriorityCode(
             Activity activity,
@@ -339,29 +322,30 @@ public final class AdsHandler {
     ) {
         switch (code) {
             case 1:
-                // Prefer preloaded interstitial; live only if pool empty
                 showInterPreloadOrLive(activity, null, onSuccessDone, onFallback);
                 break;
             case 2:
                 showAppOpenPreloadOrLive(activity, null, onSuccessDone, onFallback);
                 break;
-            case 3: {
-                boolean launched = FullNativeScreen.launch(activity, () -> {
-                    ParallelPriorityNativeManager.preloadIfConfigured(activity);
-                    onSuccessDone.run();
-                });
-                if (!launched) {
-                    AdUtils.logD("FullNative not ready — next format + refill");
-                    ParallelPriorityNativeManager.preloadIfConfigured(activity);
+            case 3:
+                FullNativeScreen.launchPreloadOrLive(activity, onSuccessDone, onFallback);
+                break;
+            case 4: {
+                String url = QurekaAdManager.getNextQurekaUrl(activity);
+                if (TextUtils.isEmpty(url)) {
+                    AdUtils.logD("Qureka SKIP: set qurekalinks[] or affilateadlink in API JSON");
                     onFallback.run();
+                    break;
+                }
+                AdUtils.logD("Qureka CustomTab url=" + url);
+                if (!QurekaAdManager.openUrlInCustomTab(activity, url, onSuccessDone)) {
+                    if (!QurekaAdManager.openQurekaWebView(activity, url, onSuccessDone)) {
+                        AdUtils.logD("Qureka open failed");
+                        onFallback.run();
+                    }
                 }
                 break;
             }
-            case 4:
-                if (!QurekaAdManager.openQurekaCustomTab(activity, onSuccessDone)) {
-                    onFallback.run();
-                }
-                break;
             case 5:
                 RewardedAdManager.loadAndShow(activity, (shown, rewardEarned) -> {
                     if (shown) {
@@ -372,7 +356,7 @@ public final class AdsHandler {
                 });
                 break;
             default:
-                AdUtils.logD("FullScreen unknown code=" + code + " — next");
+                AdUtils.logD("FullScreen unknown code=" + code);
                 onFallback.run();
                 break;
         }

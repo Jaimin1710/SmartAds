@@ -20,16 +20,21 @@ import com.google.android.gms.ads.nativead.NativeAd;
 import com.google.android.gms.ads.nativead.NativeAdView;
 import com.smartads.sdk.R;
 
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import Helpers.AdUtils;
+import Helpers.FullScreenLoadingDialog;
 import Helpers.SessionManager;
+import Models.AdUnitEcpmItem;
 
 /**
- * Full-screen Native Ad Activity consuming preloaded ads from ParallelPriorityNativeManager
- * and enforcing close delay ("closentv" / "closesec").
+ * Full-screen Native Ad Activity — prefers preloaded {@code fullnativeads}, else live-loads one.
  */
 public class FullNativeScreen extends AppCompatActivity {
 
     private static volatile Runnable pendingCloseCallback;
+    private static volatile NativeAd pendingLiveNativeAd;
 
     private NativeAd nativeAd;
     private CountDownTimer closeTimer;
@@ -39,22 +44,108 @@ public class FullNativeScreen extends AppCompatActivity {
         if (!AdUtils.isActivityValid(activity)) {
             return false;
         }
-        if (!ParallelPriorityNativeManager.getInstance(activity).hasReadyAd()) {
-            return false;
+        if (ParallelPriorityNativeManager.getInstance(activity).hasReadyAd()) {
+            pendingCloseCallback = onClosed;
+            pendingLiveNativeAd = null;
+            AppOpenManager.setAdCurrentlyShowing(true);
+            activity.startActivity(new Intent(activity, FullNativeScreen.class));
+            return true;
         }
-        pendingCloseCallback = onClosed;
-        AppOpenManager.setAdCurrentlyShowing(true);
-        activity.startActivity(new Intent(activity, FullNativeScreen.class));
-        return true;
+        return false;
+    }
+
+    /**
+     * Preload if ready, otherwise live-load first {@code fullnativeads} unit then open.
+     * Calls {@code onFailed} if nothing can be shown.
+     */
+    public static void launchPreloadOrLive(Activity activity, Runnable onClosed, Runnable onFailed) {
+        if (!AdUtils.isActivityValid(activity)) {
+            if (onFailed != null) {
+                onFailed.run();
+            }
+            return;
+        }
+        if (launch(activity, onClosed)) {
+            AdUtils.logD("FullNative showing PRELOADED");
+            return;
+        }
+        List<AdUnitEcpmItem> units = ParallelPriorityNativeManager.resolveUnits(activity);
+        if (units == null || units.isEmpty()) {
+            AdUtils.logD("FullNative fail: fullnativeads/admobnative empty — NOT showing inter");
+            ParallelPriorityNativeManager.preloadIfConfigured(activity);
+            if (onFailed != null) {
+                onFailed.run();
+            }
+            return;
+        }
+        AdUtils.logD("FullNative preload miss — live load units=" + units.size());
+        final AtomicBoolean settled = new AtomicBoolean(false);
+        final FullScreenLoadingDialog dialog = FullScreenLoadingDialog.showSafe(activity, "Ad Loading...");
+        tryLoadNativeAt(activity, units, 0, settled, dialog, onClosed, onFailed);
+    }
+
+    private static void tryLoadNativeAt(
+            Activity activity,
+            List<AdUnitEcpmItem> units,
+            int index,
+            AtomicBoolean settled,
+            FullScreenLoadingDialog dialog,
+            Runnable onClosed,
+            Runnable onFailed
+    ) {
+        if (!AdUtils.isActivityValid(activity) || index >= units.size()) {
+            FullScreenLoadingDialog.dismissSafe(dialog, activity);
+            ParallelPriorityNativeManager.preloadIfConfigured(activity);
+            if (settled.compareAndSet(false, true) && onFailed != null) {
+                onFailed.run();
+            }
+            return;
+        }
+        AdUnitEcpmItem item = units.get(index);
+        ParallelPriorityNativeManager.loadSingleNativeAd(
+                activity.getApplicationContext(),
+                item,
+                new ParallelAdLoaderBase.LoadCallback<NativeAd>() {
+                    @Override
+                    public void onLoaded(NativeAd ad) {
+                        if (!settled.compareAndSet(false, true)) {
+                            ad.destroy();
+                            return;
+                        }
+                        FullScreenLoadingDialog.dismissSafe(dialog, activity);
+                        if (!AdUtils.isActivityValid(activity)) {
+                            ad.destroy();
+                            if (onFailed != null) {
+                                onFailed.run();
+                            }
+                            return;
+                        }
+                        pendingLiveNativeAd = ad;
+                        pendingCloseCallback = onClosed;
+                        AppOpenManager.setAdCurrentlyShowing(true);
+                        activity.startActivity(new Intent(activity, FullNativeScreen.class));
+                        ParallelPriorityNativeManager.preloadIfConfigured(activity);
+                    }
+
+                    @Override
+                    public void onFailed(String reason) {
+                        tryLoadNativeAt(activity, units, index + 1, settled, dialog, onClosed, onFailed);
+                    }
+                });
     }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        AdUtils.applyFullscreenImmersiveFlags(this);
         setContentView(R.layout.activity_full_native_screen);
+        // After setContentView so DecorView exists (API 30+ InsetsController NPE)
+        AdUtils.applyFullscreenImmersiveFlags(this);
 
-        nativeAd = ParallelPriorityNativeManager.getInstance(this).consumeReadyNativeAd();
+        nativeAd = pendingLiveNativeAd;
+        pendingLiveNativeAd = null;
+        if (nativeAd == null) {
+            nativeAd = ParallelPriorityNativeManager.getInstance(this).consumeReadyNativeAd();
+        }
         if (nativeAd == null) {
             finishAndNotify();
             return;

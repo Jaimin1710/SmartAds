@@ -5,7 +5,7 @@ Reusable Android library module (`:smartads`) ready for **GitHub + JitPack** dis
 ## 1. Publishing & Consuming via JitPack
 
 1. Update the server Base URL in `smartads/src/main/cpp/native-lib.cpp` (`Java_AdsClass_ApiClient_baseURL`).
-2. Push this repository to GitHub and create a release tag (e.g. `1.0.10`).
+2. Push this repository to GitHub and create a release tag (e.g. `1.0.11`).
 3. In each host app's `settings.gradle.kts`, add JitPack:
    ```kotlin
    dependencyResolutionManagement {
@@ -19,7 +19,7 @@ Reusable Android library module (`:smartads`) ready for **GitHub + JitPack** dis
 4. In the host app's `app/build.gradle.kts`, add:
    ```kotlin
    dependencies {
-       implementation("com.github.Jaimin1710.SmartAds:smartads:1.0.10")
+       implementation("com.github.Jaimin1710.SmartAds:smartads:1.0.11")
    }
    ```
 5. Keep your host app's existing Firebase setup (`com.google.gms.google-services`, `com.google.firebase.crashlytics`, and `google-services.json`). `AdAnalytics` automatically shares AdX (`AD_PLATFORM="ADX"`) and TradPlus/Facebook (`AD_PLATFORM="Facebook / TradPlus"`) `AD_IMPRESSION` events to Firebase Analytics and Meta `AppEventsLogger`.
@@ -81,8 +81,8 @@ Tag any `FrameLayout` in XML (`android:tag="recent"`) and call:
 - `BannerAdManager.showBannerAd(activity, bannerContainer);`
 - `NativeAdManager.showSmallNativeAd(activity, smallContainer, listener);`
 - `NativeAdManager.showBigNativeAd(activity, bigContainer);`
-- `AdsHandler.ShowFullScreenAd(activity, () -> navigateNext());` — gated by `intercnt` (use `1` for every click), waterfalls `newFullScreenAdPriority` until one shows. Codes 1/2/3 use **preloaded** pools (`preLoadInterAdUnits` / `preLoadAppOpenAdUnits` / `fullnativeads`, else single unit IDs).
-- `AdsHandler.ShowBCBAd(activity, () -> finish());` — same waterfall, gated by `bcnt`
+- `AdsHandler.ShowFullScreenAd(activity, () -> navigateNext());` — gated by `intercnt` (use `1`), **strict round-robin** (click1→code1, click2→code2…). No steal to Inter. 1=Inter 2=AppOpen 3=FullNative (`fullnativeads` or `admobnative`) 4=Qureka (`qurekalinks` required) 5=Reward.
+- `AdsHandler.ShowBCBAd(activity, () -> finish());` — same rotate, gated by `bcnt`
 
 Optional placement modules in `AdsClass`:
 - `PostCallAdManager` + `AdPreloadHelper` (`postcall_*` config keys)

@@ -10,6 +10,7 @@ import com.google.android.gms.ads.AdRequest;
 import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.nativead.NativeAd;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -19,8 +20,8 @@ import Models.AdUnitEcpmItem;
 import Models.PreloadedAdWrapper;
 
 /**
- * Parallel highest-eCPM-first NativeAd preloader for "fullnativeads",
- * consumed by FullNativeScreen when {@code newFullScreenAdPriority} contains {@code 3}.
+ * Preloads full-screen native units (code {@code 3}).
+ * Prefers {@code fullnativeads}; else falls back to {@code admobnative}/{@code adxnative}.
  */
 public final class ParallelPriorityNativeManager extends ParallelAdLoaderBase<NativeAd> {
 
@@ -42,8 +43,7 @@ public final class ParallelPriorityNativeManager extends ParallelAdLoaderBase<Na
     }
 
     /**
-     * If fullscreen rotate includes code 3 and {@code fullnativeads} has units,
-     * keep the pool filled so click can open FullNativeScreen instantly.
+     * Keep pool warm when rotate list includes 3.
      */
     public static void preloadIfConfigured(Context context) {
         if (context == null) {
@@ -55,19 +55,39 @@ public final class ParallelPriorityNativeManager extends ParallelAdLoaderBase<Na
         if (!priorities.contains(3)) {
             return;
         }
-        List<AdUnitEcpmItem> units = SessionManager.getEcpmItems(
-                appContext, SessionManager.KEY_FULL_NATIVE_ADS);
+        List<AdUnitEcpmItem> units = resolveUnits(appContext);
         if (units.isEmpty()) {
-            AdUtils.logD("FullNative preload skip: fullnativeads empty");
+            AdUtils.logD("FullNative preload skip: fullnativeads + admobnative empty");
             return;
         }
         AdUtils.logD("FullNative preload start units=" + units.size());
         getInstance(appContext).fillQueue();
     }
 
+    /** Public for FullNativeScreen live-load path. */
+    public static List<AdUnitEcpmItem> resolveUnits(Context context) {
+        List<AdUnitEcpmItem> fromList = SessionManager.getEcpmItems(
+                context, SessionManager.KEY_FULL_NATIVE_ADS);
+        if (fromList != null && !fromList.isEmpty()) {
+            return fromList;
+        }
+        List<AdUnitEcpmItem> fallback = new ArrayList<>();
+        addUnit(fallback, SessionManager.getString(context, SessionManager.KEY_ADMOB_NATIVE, ""), 3.0, 0);
+        addUnit(fallback, SessionManager.getString(context, SessionManager.KEY_ADX_NATIVE, ""), 2.0, 1);
+        addUnit(fallback, SessionManager.getString(
+                context, SessionManager.KEY_ADMOB_BIG_NATIVE_LANGUAGE, ""), 1.0, 2);
+        return fallback;
+    }
+
+    private static void addUnit(List<AdUnitEcpmItem> out, String id, double ecpm, int order) {
+        if (SessionManager.isValidUnitId(id)) {
+            out.add(new AdUnitEcpmItem(id.trim(), ecpm, order));
+        }
+    }
+
     @Override
     protected List<AdUnitEcpmItem> getConfiguredAdUnits() {
-        return SessionManager.getEcpmItems(appContext, SessionManager.KEY_FULL_NATIVE_ADS);
+        return resolveUnits(appContext);
     }
 
     @Override

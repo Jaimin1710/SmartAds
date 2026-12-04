@@ -62,9 +62,10 @@ $config = [
         'iscustomtabextraads' => false,
         'affilateadlink' => '',
 
-        // ===== Fullscreen: rotate start index, then WATERFALL until one shows. Codes:
+        // ===== Fullscreen ROUND-ROBIN (click1=1st, click2=2nd…). Soft-fallback if that format fails.
         // 1=Interstitial, 2=AppOpen, 3=FullNative, 4=Qureka CustomTab, 5=Rewarded
-        'newFullScreenAdPriority' => [1, 2, 3],
+        // Fill qurekalinks + fullnativeads or codes 3/4 will skip
+        'newFullScreenAdPriority' => [1, 2, 3, 4],
         'bannerPriority' => [1, 5],
         'bannerFailPriority' => [1],
         'smallNativePriority' => [1, 2],
@@ -95,13 +96,19 @@ $config = [
         'preLoadAppOpenAdUnits' => [],
         // REQUIRED when priority has 3 — preloaded full native
         // Example: ['ca-app-pub-xxx/yyy|5.0', 'ca-app-pub-xxx/zzz|3.0']
-        'fullnativeads' => [],
+        // code 3 — put real native units here (or admobnative below is used as fallback)
+        'fullnativeads' => [
+            'ca-app-pub-3940256099942544/2247696110|5.0',
+        ],
         'preloadnativeads' => [],
         'affilateadlogo' => [],
         'affilateadheadline' => [],
         'affilateadsubtext' => [],
         'affilateadbutton' => [],
-        'qurekalinks' => [],
+        // code 4 — REQUIRED for Qureka Custom Tab (empty = skip, no inter steal)
+        'qurekalinks' => [
+            'https://www.google.com',
+        ],
         'ntvimageList' => [],
 
         // ===== Single ad unit IDs — REPLACE with your real / test units =====
