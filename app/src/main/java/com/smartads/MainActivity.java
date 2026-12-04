@@ -32,7 +32,8 @@ public class MainActivity extends AppCompatActivity {
         FrameLayout bigNative = findViewById(R.id.fl_big_native);
 
         BannerAdManager.showBannerAd(this, bannerContainer);
-        NativeAdManager.showSmallNativeAd(this, smallNative, null);
+        // Small native types: INLINE (ss1 list) / MEDIA (left image) / COMPACT (ss2 bar)
+        NativeAdManager.showMediaSmallNativeAd(this, smallNative, null);
         NativeAdManager.showBigNativeAd(this, bigNative);
 
         Button btnFullscreen = findViewById(R.id.btn_show_fullscreen);

@@ -35,6 +35,15 @@
                     android:layout_height="match_parent"
                     android:layout_gravity="center" />
 
+                <!-- isntvimg: Glide from ntvimageList; MediaView stays INVISIBLE (not GONE) -->
+                <ImageView
+                    android:id="@+id/full_ad_custom_image"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@null"
+                    android:scaleType="centerCrop"
+                    android:visibility="invisible" />
+
                 <TextView
                     android:id="@+id/full_ad_badge"
                     android:layout_width="wrap_content"

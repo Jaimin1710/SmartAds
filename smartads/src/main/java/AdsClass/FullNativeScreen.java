@@ -18,6 +18,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 
+import com.bumptech.glide.Glide;
 import com.google.android.gms.ads.nativead.MediaView;
 import com.google.android.gms.ads.nativead.NativeAd;
 import com.google.android.gms.ads.nativead.NativeAdView;
@@ -159,13 +160,15 @@ public class FullNativeScreen extends AppCompatActivity {
         View bottomStrip = findViewById(R.id.full_ad_bottom);
         NativeAdView adView = findViewById(R.id.full_native_ad_view);
         MediaView mediaView = findViewById(R.id.full_ad_media);
+        ImageView customImage = findViewById(R.id.full_ad_custom_image);
         ImageView iconView = findViewById(R.id.full_ad_app_icon);
         TextView headlineView = findViewById(R.id.full_ad_headline);
         TextView bodyView = findViewById(R.id.full_ad_body);
         Button ctaButton = findViewById(R.id.full_ad_call_to_action);
         TextView tvPrompt = findViewById(R.id.tv_nt_prompt);
 
-        populateNativeAdView(nativeAd, adView, mediaView, iconView, headlineView, bodyView, ctaButton);
+        populateNativeAdView(
+                nativeAd, adView, mediaView, customImage, iconView, headlineView, bodyView, ctaButton);
         applyBigNativeColors(root, cardBg, bottomStrip, headlineView, bodyView, ctaButton);
 
         boolean showNtPrompt = SessionManager.getBoolean(this, SessionManager.KEY_NT_DIALOG, false);
@@ -193,23 +196,44 @@ public class FullNativeScreen extends AppCompatActivity {
             NativeAd ad,
             NativeAdView adView,
             MediaView mediaView,
+            ImageView customImage,
             ImageView iconView,
             TextView headlineView,
             TextView bodyView,
             Button ctaButton
     ) {
-        adView.setMediaView(mediaView);
         adView.setHeadlineView(headlineView);
         adView.setBodyView(bodyView);
         adView.setCallToActionView(ctaButton);
         adView.setIconView(iconView);
 
         headlineView.setText(ad.getHeadline() != null ? ad.getHeadline() : "");
+
+        // SAX FullNativeScreen: isntvimg → custom Glide image, MediaView INVISIBLE (not GONE)
+        boolean isNtvImg = SessionManager.getBoolean(this, SessionManager.KEY_IS_NTV_IMG, false);
+        String customUrl = isNtvImg ? NativeAdManager.takeNextNtvImageUrl(this) : "";
+        if (isNtvImg && customImage != null && mediaView != null) {
+            customImage.setVisibility(View.VISIBLE);
+            mediaView.setVisibility(View.INVISIBLE);
+            if (!isDestroyed() && !isFinishing() && !TextUtils.isEmpty(customUrl)) {
+                Glide.with(this).load(customUrl).into(customImage);
+            }
+        } else if (mediaView != null) {
+            if (customImage != null) {
+                customImage.setVisibility(View.INVISIBLE);
+            }
+            mediaView.setVisibility(View.VISIBLE);
+            adView.setMediaView(mediaView);
+            if (ad.getMediaContent() != null) {
+                mediaView.setMediaContent(ad.getMediaContent());
+            }
+        }
+
         if (ad.getBody() != null) {
             bodyView.setVisibility(View.VISIBLE);
             bodyView.setText(ad.getBody());
         } else {
-            bodyView.setVisibility(View.GONE);
+            bodyView.setVisibility(View.INVISIBLE);
         }
         if (ad.getCallToAction() != null) {
             ctaButton.setVisibility(View.VISIBLE);
@@ -221,9 +245,17 @@ public class FullNativeScreen extends AppCompatActivity {
             iconView.setVisibility(View.VISIBLE);
             iconView.setImageDrawable(ad.getIcon().getDrawable());
         } else {
-            iconView.setVisibility(View.GONE);
+            iconView.setVisibility(View.INVISIBLE);
         }
         adView.setNativeAd(ad);
+
+        if (isNtvImg && customImage != null && mediaView != null) {
+            mediaView.setVisibility(View.INVISIBLE);
+            customImage.setVisibility(View.VISIBLE);
+            if (!isDestroyed() && !isFinishing() && !TextUtils.isEmpty(customUrl)) {
+                Glide.with(this).load(customUrl).into(customImage);
+            }
+        }
     }
 
     /** Apply API colors: bignative_backgroundcolor / btn / headline / body */

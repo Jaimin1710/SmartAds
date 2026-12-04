@@ -53,6 +53,16 @@ public final class NativeAdManager {
         void onAdFailed();
     }
 
+    /** Small native layouts — like banner's 3 size APIs. */
+    public enum SmallNativeStyle {
+        /** ss1 contact-list row: icon | AD+text | CTA */
+        INLINE,
+        /** Media small: left image/media + text + full-width CTA */
+        MEDIA,
+        /** ss2 compact bar: icon + title + wide CTA */
+        COMPACT
+    }
+
     private static int affiliateRotationIndex = 0;
     private static int customNativeImageIndex = 0;
 
@@ -68,7 +78,7 @@ public final class NativeAdManager {
             FrameLayout container,
             OnAdLoadStatusListener listener
     ) {
-        showNativeInternal(activity, container, true, false, false, null, listener);
+        showNativeInternal(activity, container, true, false, false, null, null, listener);
     }
 
     public static void showCardNativeAd(
@@ -76,19 +86,62 @@ public final class NativeAdManager {
             FrameLayout container,
             OnAdLoadStatusListener listener
     ) {
-        showNativeInternal(activity, container, true, true, false, null, listener);
+        showNativeInternal(activity, container, true, true, false, null, null, listener);
     }
 
+    /** Default = {@link SmallNativeStyle#MEDIA} (left media / isntvimg image). */
     public static void showSmallNativeAd(
             Activity activity,
             FrameLayout container,
             OnAdLoadStatusListener listener
     ) {
-        showNativeInternal(activity, container, false, false, false, null, listener);
+        showMediaSmallNativeAd(activity, container, listener);
     }
 
     public static void showSmallNativeAd(Activity activity, FrameLayout container) {
-        showSmallNativeAd(activity, container, null);
+        showMediaSmallNativeAd(activity, container, null);
+    }
+
+    /** ss1 — inline list row native. */
+    public static void showInlineSmallNativeAd(Activity activity, FrameLayout container) {
+        showInlineSmallNativeAd(activity, container, null);
+    }
+
+    public static void showInlineSmallNativeAd(
+            Activity activity,
+            FrameLayout container,
+            OnAdLoadStatusListener listener
+    ) {
+        showNativeInternal(
+                activity, container, false, false, false, null, SmallNativeStyle.INLINE, listener);
+    }
+
+    /** Big-media small native (SAX-style left image + full CTA). */
+    public static void showMediaSmallNativeAd(Activity activity, FrameLayout container) {
+        showMediaSmallNativeAd(activity, container, null);
+    }
+
+    public static void showMediaSmallNativeAd(
+            Activity activity,
+            FrameLayout container,
+            OnAdLoadStatusListener listener
+    ) {
+        showNativeInternal(
+                activity, container, false, false, false, null, SmallNativeStyle.MEDIA, listener);
+    }
+
+    /** ss2 — compact icon + title + wide CTA. */
+    public static void showCompactSmallNativeAd(Activity activity, FrameLayout container) {
+        showCompactSmallNativeAd(activity, container, null);
+    }
+
+    public static void showCompactSmallNativeAd(
+            Activity activity,
+            FrameLayout container,
+            OnAdLoadStatusListener listener
+    ) {
+        showNativeInternal(
+                activity, container, false, false, false, null, SmallNativeStyle.COMPACT, listener);
     }
 
     static void showNativeWithCustomChain(
@@ -99,7 +152,9 @@ public final class NativeAdManager {
             List<Integer> customChain,
             OnAdLoadStatusListener listener
     ) {
-        showNativeInternal(activity, container, isBig, false, isPostCallPlacement, customChain, listener);
+        showNativeInternal(
+                activity, container, isBig, false, isPostCallPlacement, customChain,
+                isBig ? null : SmallNativeStyle.MEDIA, listener);
     }
 
     private static void showNativeInternal(
@@ -109,6 +164,7 @@ public final class NativeAdManager {
             boolean useCardLayout,
             boolean isPostCallPlacement,
             List<Integer> overrideChain,
+            SmallNativeStyle smallStyle,
             OnAdLoadStatusListener listener
     ) {
         if (!AdUtils.isActivityValid(activity) || container == null) {
@@ -134,9 +190,18 @@ public final class NativeAdManager {
         container.setVisibility(View.VISIBLE);
         container.removeAllViews();
 
-        int layoutRes = useCardLayout
-                ? R.layout.put_card_nativead
-                : (isBig ? R.layout.put_big_nativead : R.layout.put_small_nativead);
+        int layoutRes;
+        if (useCardLayout) {
+            layoutRes = R.layout.put_card_nativead;
+        } else if (isBig) {
+            layoutRes = R.layout.put_big_nativead;
+        } else if (smallStyle == SmallNativeStyle.INLINE) {
+            layoutRes = R.layout.put_inline_small_nativead;
+        } else if (smallStyle == SmallNativeStyle.COMPACT) {
+            layoutRes = R.layout.put_compact_small_nativead;
+        } else {
+            layoutRes = R.layout.put_media_small_nativead;
+        }
         View root = LayoutInflater.from(activity).inflate(layoutRes, container, false);
         container.addView(root);
 
@@ -170,7 +235,7 @@ public final class NativeAdManager {
                 NativeAd preloaded = ParallelPriorityPreloadNativeManager.getInstance(activity)
                         .consumeReadyPreloadNativeAd();
                 if (preloaded != null) {
-                    bindGoogleNativeAd(activity, preloaded, nativeAdView, shimmer, isBig);
+                    bindGoogleNativeAd(activity, preloaded, nativeAdView, shimmer, isBig, smallStyle);
                     if (listener != null) {
                         listener.onAdLoaded();
                     }
@@ -191,6 +256,7 @@ public final class NativeAdManager {
                 isPostCallPlacement,
                 chain,
                 0,
+                smallStyle,
                 listener
         );
     }
@@ -207,6 +273,7 @@ public final class NativeAdManager {
             boolean isPostCallPlacement,
             List<Integer> chain,
             int index,
+            SmallNativeStyle smallStyle,
             OnAdLoadStatusListener listener
     ) {
         if (!AdUtils.isActivityValid(activity) || index >= chain.size()) {
@@ -230,7 +297,7 @@ public final class NativeAdManager {
             }
             if (!SessionManager.isValidUnitId(unitId)) {
                 tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
-                        affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, listener);
+                        affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, smallStyle, listener);
                 return;
             }
             loadGoogleNativeAd(activity, unitId, code == 2,
@@ -239,18 +306,18 @@ public final class NativeAdManager {
                             ad.destroy();
                             return;
                         }
-                        bindGoogleNativeAd(activity, ad, nativeAdView, shimmer, isBig);
+                        bindGoogleNativeAd(activity, ad, nativeAdView, shimmer, isBig, smallStyle);
                         if (listener != null) {
                             listener.onAdLoaded();
                         }
                     },
                     () -> tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
-                            affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, listener));
+                            affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, smallStyle, listener));
         } else if (code == 3) {
             String fbUnitId = resolveFacebookNativeUnitId(activity, isBig, isPostCallPlacement, screenTag);
             if (!SessionManager.isValidUnitId(fbUnitId)) {
                 tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
-                        affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, listener);
+                        affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, smallStyle, listener);
                 return;
             }
             loadTradPlusNativeAd(activity, fbUnitId, tpContainer, shimmer, isBig,
@@ -260,7 +327,7 @@ public final class NativeAdManager {
                         }
                     },
                     () -> tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
-                            affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, listener));
+                            affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, smallStyle, listener));
         } else if (code == 4) {
             if (bindAffiliateNative(activity, affiliateContainer, shimmer, isBig)) {
                 if (listener != null) {
@@ -268,7 +335,7 @@ public final class NativeAdManager {
                 }
             } else {
                 tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
-                        affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, listener);
+                        affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, smallStyle, listener);
             }
         } else if (isBig && (code == 5 || code == 6)) {
             // Adaptive (5) or Medium Rectangle (6) banner fallback inside Big Native slot
@@ -291,16 +358,16 @@ public final class NativeAdManager {
                                 tpContainer.setVisibility(View.GONE);
                                 tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView,
                                         tpContainer, affiliateContainer, screenTag, true,
-                                        isPostCallPlacement, chain, index + 1, listener);
+                                        isPostCallPlacement, chain, index + 1, smallStyle, listener);
                             }
                         });
             } else {
                 tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
-                        affiliateContainer, screenTag, true, isPostCallPlacement, chain, index + 1, listener);
+                        affiliateContainer, screenTag, true, isPostCallPlacement, chain, index + 1, smallStyle, listener);
             }
         } else {
             tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
-                    affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, listener);
+                    affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, smallStyle, listener);
         }
     }
 
@@ -391,7 +458,8 @@ public final class NativeAdManager {
             NativeAd nativeAd,
             NativeAdView adView,
             ShimmerFrameLayout shimmer,
-            boolean isBig
+            boolean isBig,
+            SmallNativeStyle smallStyle
     ) {
         BannerAdManager.stopShimmer(shimmer);
         if (adView == null) {
@@ -411,46 +479,13 @@ public final class NativeAdManager {
         adView.setHeadlineView(headlineView);
         adView.setBodyView(bodyView);
         adView.setCallToActionView(ctaButton);
-        adView.setIconView(iconView);
 
-        // Match SAX AdsHandler: isntvimg → custom image VISIBLE, MediaView INVISIBLE (not GONE)
         final boolean isNtvImg = SessionManager.getBoolean(activity, SessionManager.KEY_IS_NTV_IMG, false);
         final String customImageUrl = isNtvImg ? takeNextNtvImageUrl(activity) : "";
-
-        if (isNtvImg && customImgView != null && mediaView != null) {
-            View mediaParent = customImgView.getParent() instanceof View
-                    ? (View) customImgView.getParent() : null;
-            if (mediaParent != null) {
-                mediaParent.setVisibility(View.VISIBLE);
-            }
-            customImgView.setVisibility(View.VISIBLE);
-            mediaView.setVisibility(View.INVISIBLE);
-            if (AdUtils.isActivityValid(activity) && !TextUtils.isEmpty(customImageUrl)) {
-                AdUtils.logD("isntvimg Glide load url=" + customImageUrl);
-                Glide.with(activity).load(customImageUrl).into(customImgView);
-            }
-        } else if (isNtvImg && !isBig && iconView != null && !TextUtils.isEmpty(customImageUrl)) {
-            // SAX small-native path: Glide into icon
-            iconView.setVisibility(View.VISIBLE);
-            if (AdUtils.isActivityValid(activity)) {
-                Glide.with(activity).load(customImageUrl).into(iconView);
-            }
-            if (mediaView != null) {
-                mediaView.setVisibility(View.INVISIBLE);
-            }
-            if (customImgView != null) {
-                customImgView.setVisibility(View.INVISIBLE);
-            }
-        } else if (mediaView != null) {
-            if (customImgView != null) {
-                customImgView.setVisibility(View.INVISIBLE);
-            }
-            mediaView.setVisibility(View.VISIBLE);
-            adView.setMediaView(mediaView);
-            if (nativeAd.getMediaContent() != null) {
-                mediaView.setMediaContent(nativeAd.getMediaContent());
-            }
-        }
+        // MEDIA small: left slot is the "logo/image" (SAX). INLINE/COMPACT: keep real app icon.
+        final boolean mediaStyleSmall = !isBig && smallStyle == SmallNativeStyle.MEDIA;
+        final boolean glideIntoIconSlot = isNtvImg && mediaStyleSmall && iconView != null
+                && !TextUtils.isEmpty(customImageUrl);
 
         if (headlineView != null) {
             headlineView.setText(nativeAd.getHeadline() != null ? nativeAd.getHeadline() : "");
@@ -471,25 +506,108 @@ public final class NativeAdManager {
                 ctaButton.setVisibility(View.INVISIBLE);
             }
         }
-        if (iconView != null && !(isNtvImg && !isBig && !TextUtils.isEmpty(customImageUrl))) {
-            if (nativeAd.getIcon() != null) {
+
+        if (isBig) {
+            // Big / FullNative-style media overlay
+            adView.setIconView(iconView);
+            if (iconView != null) {
+                if (nativeAd.getIcon() != null) {
+                    iconView.setVisibility(View.VISIBLE);
+                    iconView.setImageDrawable(nativeAd.getIcon().getDrawable());
+                } else {
+                    iconView.setVisibility(View.INVISIBLE);
+                }
+            }
+            if (isNtvImg && customImgView != null && mediaView != null) {
+                customImgView.setVisibility(View.VISIBLE);
+                mediaView.setVisibility(View.INVISIBLE);
+                if (AdUtils.isActivityValid(activity) && !TextUtils.isEmpty(customImageUrl)) {
+                    Glide.with(activity).load(customImageUrl).into(customImgView);
+                }
+            } else if (mediaView != null) {
+                if (customImgView != null) {
+                    customImgView.setVisibility(View.INVISIBLE);
+                }
+                mediaView.setVisibility(View.VISIBLE);
+                adView.setMediaView(mediaView);
+                if (nativeAd.getMediaContent() != null) {
+                    mediaView.setMediaContent(nativeAd.getMediaContent());
+                }
+            }
+        } else if (mediaStyleSmall) {
+            // SAX small: left image = isntvimg Glide OR native icon; MediaView stays INVISIBLE
+            if (mediaView != null) {
+                mediaView.setVisibility(View.INVISIBLE);
+            }
+            if (glideIntoIconSlot) {
+                if (customImgView != null) {
+                    customImgView.setVisibility(View.INVISIBLE);
+                }
                 iconView.setVisibility(View.VISIBLE);
-                iconView.setImageDrawable(nativeAd.getIcon().getDrawable());
+                if (AdUtils.isActivityValid(activity)) {
+                    AdUtils.logD("isntvimg media-small Glide into icon url=" + customImageUrl);
+                    Glide.with(activity).load(customImageUrl).into(iconView);
+                }
             } else {
-                iconView.setVisibility(View.INVISIBLE);
+                adView.setIconView(iconView);
+                if (customImgView != null) {
+                    customImgView.setVisibility(View.INVISIBLE);
+                }
+                if (iconView != null) {
+                    if (nativeAd.getIcon() != null) {
+                        iconView.setVisibility(View.VISIBLE);
+                        iconView.setImageDrawable(nativeAd.getIcon().getDrawable());
+                    } else if (mediaView != null && nativeAd.getMediaContent() != null) {
+                        // fallback: show MediaView if no icon
+                        iconView.setVisibility(View.INVISIBLE);
+                        mediaView.setVisibility(View.VISIBLE);
+                        adView.setMediaView(mediaView);
+                        mediaView.setMediaContent(nativeAd.getMediaContent());
+                    } else {
+                        iconView.setVisibility(View.INVISIBLE);
+                    }
+                }
+            }
+        } else {
+            // INLINE / COMPACT — always bind real app logo
+            adView.setIconView(iconView);
+            if (iconView != null) {
+                if (nativeAd.getIcon() != null) {
+                    iconView.setVisibility(View.VISIBLE);
+                    iconView.setImageDrawable(nativeAd.getIcon().getDrawable());
+                } else {
+                    iconView.setVisibility(View.INVISIBLE);
+                }
+            }
+            if (mediaView != null) {
+                mediaView.setVisibility(View.GONE);
+            }
+            if (customImgView != null) {
+                customImgView.setVisibility(View.GONE);
             }
         }
 
         applyNativeServerColors(activity, isBig, cardRoot, headlineView, bodyView, ctaButton);
         adView.setNativeAd(nativeAd);
 
-        // Re-assert after setNativeAd (same as SAX intent — keep media INVISIBLE, custom on top)
-        if (isNtvImg && customImgView != null && mediaView != null) {
+        // Re-assert after setNativeAd
+        if (isBig && isNtvImg && customImgView != null && mediaView != null) {
             mediaView.setVisibility(View.INVISIBLE);
             customImgView.setVisibility(View.VISIBLE);
             if (AdUtils.isActivityValid(activity) && !TextUtils.isEmpty(customImageUrl)) {
                 Glide.with(activity).load(customImageUrl).into(customImgView);
             }
+        } else if (glideIntoIconSlot && iconView != null) {
+            iconView.setVisibility(View.VISIBLE);
+            if (mediaView != null) {
+                mediaView.setVisibility(View.INVISIBLE);
+            }
+            if (AdUtils.isActivityValid(activity)) {
+                Glide.with(activity).load(customImageUrl).into(iconView);
+            }
+        } else if (!isBig && !mediaStyleSmall && iconView != null && nativeAd.getIcon() != null) {
+            iconView.setVisibility(View.VISIBLE);
+            iconView.setImageDrawable(nativeAd.getIcon().getDrawable());
         }
     }
 
@@ -688,7 +806,8 @@ public final class NativeAdManager {
         }
     }
 
-    private static String takeNextNtvImageUrl(Context context) {
+    /** Shared rotate for AdMob/AdX/FB native + FullNativeScreen (SAX GetNativeImageLink). */
+    static String takeNextNtvImageUrl(Context context) {
         List<String> urls = SessionManager.getStringList(context, SessionManager.KEY_NTV_IMAGE_LIST);
         if (urls.isEmpty()) {
             return "";
