@@ -33,8 +33,17 @@ public final class SmartAdsConfig {
     private volatile int splashLogoResId = 0;
     private volatile String appDisplayName = "";
     private volatile boolean debugLogging = false;
+    private volatile OnSplashInitializeComplete splashInitializeComplete;
     private final Set<Class<? extends Activity>> excludedAppOpenActivities =
             Collections.synchronizedSet(new HashSet<>());
+
+    /**
+     * Fired after splash config is ready (API parsed into prefs, or cache hydrated)
+     * and splash-ad flow finished — host decides next Activity (Language / Permission / Main…).
+     */
+    public interface OnSplashInitializeComplete {
+        void onSplashInitializeComplete(Activity splashActivity, boolean fromCache);
+    }
 
     private SmartAdsConfig() {
     }
@@ -174,6 +183,15 @@ public final class SmartAdsConfig {
 
     public boolean isDebugLogging() {
         return debugLogging;
+    }
+
+    public SmartAdsConfig setOnSplashInitializeComplete(OnSplashInitializeComplete callback) {
+        this.splashInitializeComplete = callback;
+        return this;
+    }
+
+    public OnSplashInitializeComplete getOnSplashInitializeComplete() {
+        return splashInitializeComplete;
     }
 
     public SmartAdsConfig addExcludedAppOpenActivity(Class<? extends Activity> activityClass) {

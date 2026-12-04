@@ -57,7 +57,7 @@ public class UninstallSplashActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_uninstall_splash);
-        AdUtils.applyFullscreenImmersiveFlags(this);
+        AdUtils.applyHideNavigationBarKeepStatusBar(this);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -194,7 +194,7 @@ public class UninstallSplashActivity extends AppCompatActivity {
             tvStatus.setText(R.string.sa_uninstall_splash_step_3);
         }
 
-        UninstallAdManager.showUninstallFullScreenAd(this, this::proceedToRetentionScreen);
+        UninstallAdManager.showUninstallSplashFullScreenAd(this, this::proceedToRetentionScreen);
     }
 
     private void proceedToRetentionScreen() {
@@ -211,14 +211,14 @@ public class UninstallSplashActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        AdUtils.applyFullscreenImmersiveFlags(this);
+        AdUtils.applyHideNavigationBarKeepStatusBar(this);
     }
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
-            AdUtils.applyFullscreenImmersiveFlags(this);
+            AdUtils.applyHideNavigationBarKeepStatusBar(this);
         }
     }
 

@@ -29,6 +29,11 @@ public final class LaunchRouteHelper {
     private LaunchRouteHelper() {
     }
 
+    /**
+     * @deprecated Use {@link SmartAdsConfig#setMainActivityClass(Class)} only.
+     * Splash navigation is host-owned via {@link SmartAdsConfig.OnSplashInitializeComplete}.
+     */
+    @Deprecated
     public static void registerRoutes(
             Class<? extends Activity> mainActivity,
             Class<? extends Activity> permissionActivity,
@@ -44,7 +49,7 @@ public final class LaunchRouteHelper {
         }
     }
 
-    /** Host home / Main activity registered via {@link #registerRoutes} or SmartAdsConfig. */
+    /** Host home from {@link SmartAdsConfig#setMainActivityClass(Class)}. */
     public static Class<? extends Activity> getHomeActivityClass() {
         return getEffectiveMainClass();
     }

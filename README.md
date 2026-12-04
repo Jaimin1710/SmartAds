@@ -5,7 +5,7 @@ Reusable Android library module (`:smartads`) ready for **GitHub + JitPack** dis
 ## 1. Publishing & Consuming via JitPack
 
 1. Update the server Base URL in `smartads/src/main/cpp/native-lib.cpp` (`Java_AdsClass_ApiClient_baseURL`).
-2. Push this repository to GitHub and create a release tag (e.g. `1.0.6`).
+2. Push this repository to GitHub and create a release tag (e.g. `1.0.7`).
 3. In each host app's `settings.gradle.kts`, add JitPack:
    ```kotlin
    dependencyResolutionManagement {
@@ -19,7 +19,7 @@ Reusable Android library module (`:smartads`) ready for **GitHub + JitPack** dis
 4. In the host app's `app/build.gradle.kts`, add:
    ```kotlin
    dependencies {
-       implementation("com.github.Jaimin1710.SmartAds:smartads:1.0.6")
+       implementation("com.github.Jaimin1710.SmartAds:smartads:1.0.7")
    }
    ```
 5. Keep your host app's existing Firebase setup (`com.google.gms.google-services`, `com.google.firebase.crashlytics`, and `google-services.json`). `AdAnalytics` automatically shares AdX (`AD_PLATFORM="ADX"`) and TradPlus/Facebook (`AD_PLATFORM="Facebook / TradPlus"`) `AD_IMPRESSION` events to Firebase Analytics and Meta `AppEventsLogger`.
@@ -48,30 +48,32 @@ public class MyAppApplication extends AppApplicationClass {
     @Override
     public void onCreate() {
         SmartAdsConfig.getInstance()
-                .setMainActivityClass(MainActivity.class)          // splash pachhi MAIN
-                .setPermissionActivityClass(PermissionActivity.class) // optional
-                .setLanguageActivityClass(LanguageActivity.class)     // optional
-                .setAppLockActivityClass(AppLockActivity.class)       // optional
+                .setMainActivityClass(MainActivity.class)
                 .setFallbackBaseUrl("http://139.59.83.165/apps/com.anyhd.videodownloader/")
-                .setOrganicFilename("vd.php")      // any PHP name
-                .setCampaignFilename("mvd.php")    // any PHP name
+                .setOrganicFilename("vd.php")
+                .setCampaignFilename("mvd.php")
                 .setSplashLogoResId(R.mipmap.ic_launcher_round)
-                .setAppDisplayName(getString(R.string.app_name));
-
-        LaunchRouteHelper.registerRoutes(
-                MainActivity.class,
-                PermissionActivity.class,
-                LanguageActivity.class,
-                AppLockActivity.class
-        );
+                .setAppDisplayName(getString(R.string.app_name))
+                .setDebugLogging(true)
+                .setOnSplashInitializeComplete((splashActivity, fromCache) -> {
+                    // API/cache ready + splash ads done — host opens next screen
+                    splashActivity.startActivity(new Intent(splashActivity, MainActivity.class));
+                    splashActivity.finish();
+                });
         super.onCreate();
     }
 }
 ```
 
-Next screen after splash is **not** written inside `SplashActivity`. Set it with `setMainActivityClass(...)` (+ optional AppLock). Permission / Language / `newmode` / `direct_home_mode` / `smartwake` are **app-specific** — handle in the host app, not the SDK.
+`LaunchRouteHelper.registerRoutes` is **deprecated** — use `setMainActivityClass` + `setOnSplashInitializeComplete` only.
 
-`splashAllTime=true` → `SplashActivity` runs on **every** launch. `splashAllTime=false` → splash only the first time, then fast-skip to Main.
+| Flag | Meaning |
+|---|---|
+| `splashAllTime=true` | Splash **UI** every launch (no API every time) |
+| `splashAllTime=false` | Splash UI only first time |
+| `splash1time=true` | Splash **ad** only first time |
+| `splash1time=false` + `splashAllTime=true` | Splash ad every launch |
+| `workertime` | Minutes — background API refresh (WorkManager), even if app closed |
 
 Use `AdsClass.SplashActivity` (or subclass it as your launcher activity) to get reinstall-safe `LaunchRouteHelper.sanitizePrefsForThisInstall`, returning-user fast-skip (`350ms` deferred initialization), InstallReferrer `utmdata` / `isinstall` endpoint toggling (`contact.php` vs `mcontact.php`), Base64 UTF-8 config parsing, offline fallback, and `ShowSplashAdSpecial`.
 

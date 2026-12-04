@@ -10,9 +10,13 @@ import Helpers.AdUtils;
 import Helpers.SessionManager;
 
 /**
- * Optional Uninstall Placement Manager providing unthrottled Big Native and Interstitial/AppOpen
- * ad loading driven by "uninstall_native_priority", "uninstall_native_fail_priority",
- * "uninstall_inter_priority", "uninstall_inter_fail_priority", and "uninstall_interonsplash".
+ * Uninstall Placement Manager.
+ * <ul>
+ *   <li>{@code uninstall_interonsplash} — ONLY UninstallSplash fullscreen ad
+ *       ({@code true}=Interstitial, {@code false}=AppOpen)</li>
+ *   <li>Retention / Feedback clicks — ALWAYS Interstitial via
+ *       {@code uninstall_inter_priority} / {@code uninstall_inter_fail_priority}</li>
+ * </ul>
  */
 public final class UninstallAdManager {
 
@@ -25,11 +29,12 @@ public final class UninstallAdManager {
         }
         Context appContext = context.getApplicationContext();
         ParallelPriorityPreloadNativeManager.getInstance(appContext).fillQueue();
-        boolean useInterstitial = SessionManager.getBoolean(
+        // Retention/Feedback always need interstitial — always preload
+        ParallelPriorityInterstitialManager.getInstance(appContext).fillQueue();
+        // Splash may use AppOpen when uninstall_interonsplash=false
+        boolean splashUsesInter = SessionManager.getBoolean(
                 appContext, SessionManager.KEY_UNINSTALL_INTER_ON_SPLASH, true);
-        if (useInterstitial) {
-            ParallelPriorityInterstitialManager.getInstance(appContext).fillQueue();
-        } else {
+        if (!splashUsesInter) {
             ParallelPriorityAppOpenManager.getInstance(appContext).fillQueue();
         }
     }
@@ -55,17 +60,16 @@ public final class UninstallAdManager {
     }
 
     /**
-     * Shows an unthrottled full-screen Uninstall ad ASAP.
-     * Prefers already-preloaded floor/preload interstitials (instant), then loads on demand.
+     * UninstallSplash only — respects {@code uninstall_interonsplash}.
+     * true → Interstitial (uninstall_inter_priority), false → AppOpen.
      */
-    public static void showUninstallFullScreenAd(Activity activity, Runnable onComplete) {
+    public static void showUninstallSplashFullScreenAd(Activity activity, Runnable onComplete) {
         if (!AdUtils.isActivityValid(activity)) {
             if (onComplete != null) {
                 onComplete.run();
             }
             return;
         }
-
         Runnable done = () -> {
             if (onComplete != null) {
                 onComplete.run();
@@ -75,34 +79,54 @@ public final class UninstallAdManager {
         boolean useInterstitial = SessionManager.getBoolean(
                 activity, SessionManager.KEY_UNINSTALL_INTER_ON_SPLASH, true);
 
-        // 1) Instant path — show already ready preloaded ads
-        if (useInterstitial) {
-            ParallelPriorityInterstitialManager ppm =
-                    ParallelPriorityInterstitialManager.getInstance(activity);
-            if (ppm.showFloorAd(activity, () -> {
-                ppm.fillQueue();
-                done.run();
-            }) || ppm.showPreloadAd(activity, () -> {
-                ppm.fillQueue();
-                done.run();
-            })) {
-                return;
-            }
-        } else {
+        if (!useInterstitial) {
             if (ParallelPriorityAppOpenManager.getInstance(activity).showReadyAd(activity, done)) {
                 ParallelPriorityAppOpenManager.getInstance(activity).fillQueue();
                 return;
             }
+            if (!AdUtils.isNetworkAvailable(activity)) {
+                done.run();
+                return;
+            }
+            AppOpenAdFormatManager.loadAndShow(activity, shown -> done.run());
+            return;
+        }
+
+        showUninstallInterstitialAlways(activity, onComplete);
+    }
+
+    /**
+     * Retention / Feedback / any non-splash uninstall click.
+     * ALWAYS Interstitial using {@code uninstall_inter_priority} /
+     * {@code uninstall_inter_fail_priority}. Ignores {@code uninstall_interonsplash}.
+     */
+    public static void showUninstallInterstitialAlways(Activity activity, Runnable onComplete) {
+        if (!AdUtils.isActivityValid(activity)) {
+            if (onComplete != null) {
+                onComplete.run();
+            }
+            return;
+        }
+        Runnable done = () -> {
+            if (onComplete != null) {
+                onComplete.run();
+            }
+        };
+
+        ParallelPriorityInterstitialManager ppm =
+                ParallelPriorityInterstitialManager.getInstance(activity);
+        if (ppm.showFloorAd(activity, () -> {
+            ppm.fillQueue();
+            done.run();
+        }) || ppm.showPreloadAd(activity, () -> {
+            ppm.fillQueue();
+            done.run();
+        })) {
+            return;
         }
 
         if (!AdUtils.isNetworkAvailable(activity)) {
             done.run();
-            return;
-        }
-
-        // 2) Fallback — load then show
-        if (!useInterstitial) {
-            AppOpenAdFormatManager.loadAndShow(activity, shown -> done.run());
             return;
         }
 
@@ -113,5 +137,14 @@ public final class UninstallAdManager {
                 new int[]{1, 2, 3}
         );
         InterstitialAdManager.loadAndShowWithCustomChain(activity, chain, shown -> done.run());
+    }
+
+    /**
+     * @deprecated Use {@link #showUninstallSplashFullScreenAd} or
+     * {@link #showUninstallInterstitialAlways}. Kept for binary compat — maps to interstitial-always.
+     */
+    @Deprecated
+    public static void showUninstallFullScreenAd(Activity activity, Runnable onComplete) {
+        showUninstallInterstitialAlways(activity, onComplete);
     }
 }

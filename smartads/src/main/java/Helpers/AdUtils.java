@@ -104,6 +104,34 @@ public final class AdUtils {
         }
     }
 
+    /**
+     * Uninstall screens: keep top notification/status bar visible, hide only bottom nav bar.
+     */
+    @SuppressWarnings("deprecation")
+    public static void applyHideNavigationBarKeepStatusBar(Activity activity) {
+        if (!isActivityValid(activity)) {
+            return;
+        }
+        activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            activity.getWindow().setDecorFitsSystemWindows(true);
+            WindowInsetsController controller = activity.getWindow().getInsetsController();
+            if (controller != null) {
+                controller.show(WindowInsets.Type.statusBars());
+                controller.hide(WindowInsets.Type.navigationBars());
+                controller.setSystemBarsBehavior(
+                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            View decorView = activity.getWindow().getDecorView();
+            decorView.setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        }
+    }
+
     public static int parseColorSafe(String hexColor, int fallbackColor) {
         if (TextUtils.isEmpty(hexColor)) {
             return fallbackColor;

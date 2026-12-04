@@ -1,11 +1,14 @@
 package com.smartads;
 
+import android.app.Activity;
+import android.content.Intent;
+
 import AdsClass.AppApplicationClass;
 import AdsClass.SmartAdsConfig;
-import Helpers.LaunchRouteHelper;
 
 /**
- * Sample host Application class showing how any of your 20+ apps integrates :smartads.
+ * Sample host Application — init SmartAdsConfig only (no registerRoutes).
+ * After splash API/cache + splash ads, OnSplashInitializeComplete opens host screens.
  */
 public class MyAppApplication extends AppApplicationClass {
 
@@ -13,22 +16,22 @@ public class MyAppApplication extends AppApplicationClass {
     public void onCreate() {
         SmartAdsConfig.getInstance()
                 .setMainActivityClass(MainActivity.class)
-                .setPermissionActivityClass(PermissionActivity.class)
-                .setLanguageActivityClass(LanguageActivity.class)
-                .setAppLockActivityClass(AppLockActivity.class)
                 .setFallbackBaseUrl("http://139.59.83.165/apps/com.anyhd.videodownloader/")
                 .setOrganicFilename("vd.php")
                 .setCampaignFilename("mvd.php")
                 .setSplashLogoResId(R.mipmap.ic_launcher_round)
                 .setAppDisplayName(getString(R.string.app_name))
-                .setDebugLogging(true);
-
-        LaunchRouteHelper.registerRoutes(
-                MainActivity.class,
-                PermissionActivity.class,
-                LanguageActivity.class,
-                AppLockActivity.class
-        );
+                .setDebugLogging(true)
+                .setOnSplashInitializeComplete(new SmartAdsConfig.OnSplashInitializeComplete() {
+                    @Override
+                    public void onSplashInitializeComplete(Activity splashActivity, boolean fromCache) {
+                        // Host decides next: Language / Permission / Main…
+                        // Example: go Main (replace with your app-wise flow)
+                        Intent intent = new Intent(splashActivity, MainActivity.class);
+                        splashActivity.startActivity(intent);
+                        splashActivity.finish();
+                    }
+                });
 
         super.onCreate();
     }

@@ -58,21 +58,21 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:excludeFromRecents="true"
             android:exported="true"
-            android:theme="@style/Theme.SmartAds.Fullscreen" />
+            android:theme="@style/Theme.SmartAds.Uninstall" />
 
         <activity
             android:name="AdsClass.UninstallRetentionActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:theme="@style/Theme.SmartAds.Fullscreen" />
+            android:theme="@style/Theme.SmartAds.Uninstall" />
 
         <activity
             android:name="AdsClass.UninstallFeedbackActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:theme="@style/Theme.SmartAds.Fullscreen" />
+            android:theme="@style/Theme.SmartAds.Uninstall" />
     </application>
 
 </manifest>

@@ -33,7 +33,7 @@ public class UninstallFeedbackActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_uninstall_feedback);
-        AdUtils.applyFullscreenImmersiveFlags(this);
+        AdUtils.applyHideNavigationBarKeepStatusBar(this);
 
         FrameLayout nativeContainer = findViewById(R.id.cardUninstallFeedbackNativeAd);
         UninstallAdManager.showUninstallBigNative(this, nativeContainer, null);
@@ -137,7 +137,7 @@ public class UninstallFeedbackActivity extends AppCompatActivity {
             return;
         }
         navigating = true;
-        UninstallAdManager.showUninstallFullScreenAd(this, () -> {
+        UninstallAdManager.showUninstallInterstitialAlways(this, () -> {
             navigating = false;
             if (next != null && AdUtils.isActivityValid(this)) {
                 next.run();
@@ -148,14 +148,14 @@ public class UninstallFeedbackActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        AdUtils.applyFullscreenImmersiveFlags(this);
+        AdUtils.applyHideNavigationBarKeepStatusBar(this);
     }
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
-            AdUtils.applyFullscreenImmersiveFlags(this);
+            AdUtils.applyHideNavigationBarKeepStatusBar(this);
         }
     }
 }

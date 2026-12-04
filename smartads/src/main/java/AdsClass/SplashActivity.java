@@ -22,14 +22,18 @@ import Helpers.NoNetworkDialog;
 import Helpers.SessionManager;
 
 /**
- * Modular Splash Activity implementing reinstall-safe preference sanitization,
- * InstallReferrer + Remote Config fetch with offline cache fallback / Retry-Exit dialog,
- * Splash ad gating, and LaunchRouteHelper navigation.
- *
- * {@code splashAllTime=true} (default): SplashActivity runs on every cold launch.
- * {@code splashAllTime=false}: after first successful splash, later launches fast-skip to next screen.
+ * Splash + remote config:
+ * <ul>
+ *   <li>{@code splashAllTime=true} → show Splash UI every launch (no API every time)</li>
+ *   <li>{@code splashAllTime=false} → splash UI only first time, then fast callback/home</li>
+ *   <li>API: first open (or empty cache) only; later refreshes via {@code workertime} WorkManager</li>
+ *   <li>{@code splash1time=true} → splash ad once; {@code false} + splashAllTime → ad every splash</li>
+ *   <li>After ads: {@link SmartAdsConfig.OnSplashInitializeComplete} — host opens next screen</li>
+ * </ul>
  */
 public class SplashActivity extends AppCompatActivity {
+
+    private boolean configFromCache = false;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -38,29 +42,37 @@ public class SplashActivity extends AppCompatActivity {
         final Context appContext = getApplicationContext();
         AppApplicationClass.ensureAdsInitialized(appContext);
         LaunchRouteHelper.sanitizePrefsForThisInstall(this);
-        // Hydrate cache early so splashAllTime from previous fetch is available
         AppApplicationClass.hydrateCachedConfigIfNeeded(appContext, false);
 
         boolean firstTimeDone = SessionManager.getBoolean(
                 appContext, SessionManager.KEY_SPLASH_FIRST_TIME_DONE, false);
         boolean splashAllTime = SessionManager.getBoolean(
                 appContext, SessionManager.KEY_SPLASH_ALL_TIME, true);
+        boolean hasCache = !TextUtils.isEmpty(
+                SessionManager.getString(appContext, SessionManager.KEY_CACHED_ADS_CONFIG, ""));
 
-        // splashAllTime=false → returning users skip splash UI and go next immediately
+        // Returning + splashAllTime=false → no splash UI; hand control to host
         if (firstTimeDone && !splashAllTime) {
             AppApplicationClass.scheduleDeferredPostSplashInit(appContext);
-            LaunchRouteHelper.navigateToNextScreen(this, true);
+            notifySplashInitializeComplete(true);
             return;
         }
 
-        // splashAllTime=true OR first launch: full splash UI + API fetch + splash ad
         AdUtils.applyFullscreenImmersiveFlags(this);
         int customLayout = SmartAdsConfig.getInstance().getSplashLayoutResId();
         setContentView(customLayout != 0 ? customLayout : R.layout.activity_start_main);
         applyDefaultSplashBranding();
-
         AppApplicationClass.initTradPlusSafe(appContext);
-        initInstallReferrerAndFetchData();
+
+        // First open / empty cache → network API. Later opens with splashAllTime → cache only (worker refreshes).
+        if (!firstTimeDone || !hasCache) {
+            configFromCache = false;
+            initInstallReferrerAndFetchData();
+        } else {
+            configFromCache = true;
+            AdUtils.logD("Splash returning launch: using cached config (worker handles refresh)");
+            InitDataAfter();
+        }
     }
 
     private void applyDefaultSplashBranding() {
@@ -100,6 +112,7 @@ public class SplashActivity extends AppCompatActivity {
                 if (!AdUtils.isActivityValid(SplashActivity.this)) {
                     return;
                 }
+                configFromCache = false;
                 InitDataAfter();
             }
 
@@ -115,6 +128,7 @@ public class SplashActivity extends AppCompatActivity {
 
     private void handleFetchFailureOrOffline() {
         if (AppApplicationClass.hydrateCachedConfigIfNeeded(getApplicationContext(), true)) {
+            configFromCache = true;
             InitDataAfter();
             return;
         }
@@ -136,6 +150,9 @@ public class SplashActivity extends AppCompatActivity {
         AppApplicationClass.initCoreManagers(appContext);
         AppApplicationClass.initFacebookSdkFromCachedJson(appContext);
 
+        // Reschedule background refresh from latest workertime (minutes)
+        AdConfigWorker.scheduleNextSync(appContext, false);
+
         List<Integer> priorities = SessionManager.getIntList(
                 appContext, SessionManager.KEY_NEW_FULL_SCREEN_AD_PRIORITY);
         if (priorities.contains(1) || priorities.contains(7)) {
@@ -153,11 +170,11 @@ public class SplashActivity extends AppCompatActivity {
 
     protected void CheckAndShow() {
         boolean adsOnSplash = SessionManager.getBoolean(this, SessionManager.KEY_ADS_ON_SPLASH, true);
-
         if (!adsOnSplash) {
             IntentAhead();
             return;
         }
+        // splash1time handled inside AdsHandler.ShowSplashAdSpecial (m1time flag)
         ShowSplashAd();
     }
 
@@ -165,6 +182,10 @@ public class SplashActivity extends AppCompatActivity {
         AdsHandler.ShowSplashAdSpecial(this, this::IntentAhead);
     }
 
+    /**
+     * After splash ads: mark first-run done, then notify host via OnSplashInitializeComplete.
+     * Library does NOT auto-open Language/Permission/Main — host navigates in the callback.
+     */
     protected void IntentAhead() {
         if (!AdUtils.isActivityValid(this)) {
             return;
@@ -175,6 +196,26 @@ public class SplashActivity extends AppCompatActivity {
                 .apply();
 
         PreLoanBigNativeAd.preloadBigNativeAdFunc(this);
-        LaunchRouteHelper.navigateToNextScreen(this, false);
+        notifySplashInitializeComplete(configFromCache);
+    }
+
+    private void notifySplashInitializeComplete(boolean fromCache) {
+        SmartAdsConfig.OnSplashInitializeComplete cb =
+                SmartAdsConfig.getInstance().getOnSplashInitializeComplete();
+        if (cb != null) {
+            try {
+                cb.onSplashInitializeComplete(this, fromCache);
+            } catch (Throwable t) {
+                AdUtils.logE("OnSplashInitializeComplete host callback failed", t);
+            }
+            return;
+        }
+        // Fallback if host forgot callback: open MainActivity from SmartAdsConfig
+        Class<? extends android.app.Activity> home =
+                SmartAdsConfig.getInstance().getMainActivityClass();
+        if (home != null && AdUtils.isActivityValid(this)) {
+            startActivity(new android.content.Intent(this, home));
+            finish();
+        }
     }
 }

@@ -13,7 +13,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.smartads.sdk.R;
 
 import Helpers.AdUtils;
-import Helpers.LaunchRouteHelper;
 
 /**
  * Retention screen: generic keep-app copy, Try Again / back → host home (Main),
@@ -27,7 +26,7 @@ public class UninstallRetentionActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_uninstall_retention);
-        AdUtils.applyFullscreenImmersiveFlags(this);
+        AdUtils.applyHideNavigationBarKeepStatusBar(this);
 
         FrameLayout nativeContainer = findViewById(R.id.fl_uninstall_retention_native);
         UninstallAdManager.showUninstallBigNative(this, nativeContainer, null);
@@ -63,7 +62,7 @@ public class UninstallRetentionActivity extends AppCompatActivity {
             return;
         }
         navigating = true;
-        UninstallAdManager.showUninstallFullScreenAd(this, () -> {
+        UninstallAdManager.showUninstallInterstitialAlways(this, () -> {
             navigating = false;
             if (next != null && AdUtils.isActivityValid(this)) {
                 next.run();
@@ -72,17 +71,13 @@ public class UninstallRetentionActivity extends AppCompatActivity {
     }
 
     /**
-     * Opens host home / MainActivity from {@link SmartAdsConfig#setMainActivityClass} /
-     * {@link LaunchRouteHelper#registerRoutes} — never Language / Permission.
+     * Opens host home / MainActivity from {@link SmartAdsConfig#setMainActivityClass}.
      */
     static void goHome(Activity activity) {
         if (!AdUtils.isActivityValid(activity)) {
             return;
         }
-        Class<? extends Activity> home = LaunchRouteHelper.getHomeActivityClass();
-        if (home == null) {
-            home = SmartAdsConfig.getInstance().getMainActivityClass();
-        }
+        Class<? extends Activity> home = SmartAdsConfig.getInstance().getMainActivityClass();
         Intent intent;
         if (home != null) {
             intent = new Intent(activity, home);
@@ -108,14 +103,14 @@ public class UninstallRetentionActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        AdUtils.applyFullscreenImmersiveFlags(this);
+        AdUtils.applyHideNavigationBarKeepStatusBar(this);
     }
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
-            AdUtils.applyFullscreenImmersiveFlags(this);
+            AdUtils.applyHideNavigationBarKeepStatusBar(this);
         }
     }
 }

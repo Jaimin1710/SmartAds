@@ -32,8 +32,9 @@ $config = [
 
         // ===== Splash / global toggles =====
         'adsonsplash' => true,
+        // true = splash ad only 1st time (even if splashAllTime shows UI every launch)
         'splash1time' => false,
-        // true = SplashActivity every launch; false = splash only first time then fast-skip
+        // true = SplashActivity UI every launch (API still only 1st time + workertime worker)
         'splashAllTime' => true,
         'interonsplash' => true,
         'onback' => true,
@@ -85,7 +86,8 @@ $config = [
         'uninstall_native_fail_priority' => [1],
         'uninstall_inter_priority' => [1],
         'uninstall_inter_fail_priority' => [1],
-        'uninstall_interonsplash' => false,
+        // ONLY UninstallSplash: true=Interstitial, false=AppOpen. Retention/Feedback always use uninstall_inter_priority
+        'uninstall_interonsplash' => true,
 
         // ===== Floor / preload lists (optional) =====
         'floorInterAdUnits' => [],
