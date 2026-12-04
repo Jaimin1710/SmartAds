@@ -283,14 +283,21 @@ public class FullNativeScreen extends AppCompatActivity {
                 SessionManager.getString(this, SessionManager.KEY_BIGNATIVE_BODY_COLOR, "#757575"),
                 Color.parseColor("#757575"));
 
+        // Immersive: keep media stage dark; apply API colors on sheet + CTA only
         if (root != null) {
-            root.setBackgroundColor(bg);
+            root.setBackgroundColor(Color.parseColor("#0B0B0F"));
         }
         if (cardBg != null) {
-            cardBg.setBackgroundColor(bg);
+            cardBg.setBackgroundColor(Color.parseColor("#0B0B0F"));
         }
         if (bottomStrip != null) {
-            bottomStrip.setBackgroundColor(bg);
+            float radius = AdUtils.dpToPx(this, 28);
+            GradientDrawable sheet = new GradientDrawable();
+            sheet.setColor(bg);
+            sheet.setCornerRadii(new float[]{
+                    radius, radius, radius, radius, 0f, 0f, 0f, 0f
+            });
+            bottomStrip.setBackground(sheet);
         }
         if (headlineView != null) {
             headlineView.setTextColor(head);
@@ -301,7 +308,7 @@ public class FullNativeScreen extends AppCompatActivity {
         if (ctaButton != null) {
             GradientDrawable shape = new GradientDrawable();
             shape.setColor(btn);
-            shape.setCornerRadius(AdUtils.dpToPx(this, 12));
+            shape.setCornerRadius(AdUtils.dpToPx(this, 16));
             ctaButton.setBackground(shape);
             ctaButton.setTextColor(btnTxt);
             ViewCompat.setBackgroundTintList(ctaButton, null);

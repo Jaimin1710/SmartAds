@@ -95,20 +95,6 @@
                     android:contentDescription="@null"
                     android:scaleType="centerCrop"
                     android:visibility="invisible" />
-
-                <TextView
-                    android:id="@+id/ad_badge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="top|start"
-                    android:layout_margin="6dp"
-                    android:background="@drawable/bg_ad_badge"
-                    android:paddingHorizontal="6dp"
-                    android:paddingVertical="2dp"
-                    android:text="@string/sa_ad_badge"
-                    android:textColor="#FFFFFF"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
             </FrameLayout>
 
             <LinearLayout
@@ -140,6 +126,19 @@
                         android:maxLines="1"
                         android:textColor="@color/sa_ad_headline"
                         android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/ad_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_ad_badge"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="2dp"
+                        android:text="@string/sa_ad_badge"
+                        android:textColor="#FFFFFF"
+                        android:textSize="10sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -195,19 +194,6 @@
                 android:contentDescription="@null"
                 android:scaleType="centerCrop"
                 android:visibility="gone" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="top|start"
-                android:layout_margin="6dp"
-                android:background="@drawable/bg_ad_badge"
-                android:paddingHorizontal="6dp"
-                android:paddingVertical="2dp"
-                android:text="@string/sa_ad_badge"
-                android:textColor="#FFFFFF"
-                android:textSize="10sp"
-                android:textStyle="bold" />
         </FrameLayout>
 
         <LinearLayout
@@ -239,6 +225,18 @@
                     android:maxLines="1"
                     android:textColor="@color/sa_ad_headline"
                     android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:background="@drawable/bg_ad_badge"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="2dp"
+                    android:text="@string/sa_ad_badge"
+                    android:textColor="#FFFFFF"
+                    android:textSize="10sp"
                     android:textStyle="bold" />
 
                 <TextView

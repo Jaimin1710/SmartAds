@@ -95,20 +95,6 @@
                     android:contentDescription="@null"
                     android:scaleType="centerCrop"
                     android:visibility="invisible" />
-
-                <TextView
-                    android:id="@+id/ad_badge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="start|top"
-                    android:layout_margin="6dp"
-                    android:background="@drawable/bg_ad_badge"
-                    android:paddingHorizontal="5dp"
-                    android:paddingVertical="1dp"
-                    android:text="@string/sa_ad_badge"
-                    android:textColor="#FFFFFF"
-                    android:textSize="9sp"
-                    android:textStyle="bold" />
             </FrameLayout>
 
             <!-- 2) Logo + text -->
@@ -141,6 +127,19 @@
                         android:maxLines="1"
                         android:textColor="@color/sa_ad_headline"
                         android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/ad_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:background="@drawable/bg_ad_badge"
+                        android:paddingHorizontal="5dp"
+                        android:paddingVertical="1dp"
+                        android:text="@string/sa_ad_badge"
+                        android:textColor="#FFFFFF"
+                        android:textSize="9sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -221,6 +220,18 @@
                     android:maxLines="1"
                     android:textColor="@color/sa_ad_headline"
                     android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:background="@drawable/bg_ad_badge"
+                    android:paddingHorizontal="5dp"
+                    android:paddingVertical="1dp"
+                    android:text="@string/sa_ad_badge"
+                    android:textColor="#FFFFFF"
+                    android:textSize="9sp"
                     android:textStyle="bold" />
 
                 <TextView
