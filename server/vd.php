@@ -6,7 +6,7 @@
  * App calls: {baseUrl}vd.php?utmdata=...
  * Response MUST be Base64( JSON array with 1 object ). Do not echo raw JSON.
  *
- * SmartAds 1.0.18 — keep this schema in sync with library.
+ * SmartAds 1.1.0 — keep this schema in sync with library.
  */
 header('Content-Type: text/plain; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate');
@@ -187,13 +187,7 @@ $config = [
         'smallnative_btntextcolor' => '#FFFFFF',
         'smallnative_headlinecolor' => '#212121',
         'smallnative_bodylinecolor' => '#757575',
-
-        // ===== App-wise params (per host app only — not shared defaults) =====
-        // 'showbannerhome' => true,
-        // 'need_inline_in_home' => true,
-        // 'inlineposition_home' => 0,
-        // 'admobsmallnative_home' => '...',
-        // 'bignative_home' => true,
+        // Screen-tag keys (showbanner*, need_inline_*, bignative_*, *_home, …) = host-app PHP only — not here.
     ]
 ];
 
