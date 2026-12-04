@@ -7,6 +7,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.text.TextUtils;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -25,21 +26,22 @@ import Helpers.NoNetworkDialog;
 import Helpers.SessionManager;
 
 /**
- * Splash + remote config:
- * <ul>
- *   <li>Host custom XML via {@link SmartAdsConfig#setSplashLayoutResId(int)}
- *       or override {@link #provideSplashLayoutResId()}</li>
- *   <li>{@code splashAllTime=true} → show Splash UI every launch</li>
- *   <li>{@code splashAllTime=false} → splash UI only first time, then fast callback</li>
- *   <li>After ads: {@link SmartAdsConfig.OnSplashInitializeComplete}</li>
- * </ul>
+ * Splash + remote config. Host custom UI:
+ * <ol>
+ *   <li>{@link SmartAdsConfig#setSplashLayoutResId(int)} in Application, or</li>
+ *   <li>Override {@link #provideSplashLayoutResId()}, or</li>
+ *   <li>Ship {@code res/layout/activity_splash.xml} (auto-detected by name)</li>
+ * </ol>
+ * Ads / navigation start only AFTER the splash view has been laid out (no black flash).
  */
 public class SplashActivity extends AppCompatActivity {
 
-    private static final long MIN_SPLASH_VISIBLE_MS = 600L;
+    /** Keep splash on screen at least this long so users see host design. */
+    private static final long MIN_SPLASH_VISIBLE_MS = 1500L;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private boolean configFromCache = false;
+    private boolean splashFlowStarted = false;
     private long splashUiShownAtMs = 0L;
 
     @Override
@@ -51,6 +53,33 @@ public class SplashActivity extends AppCompatActivity {
         LaunchRouteHelper.sanitizePrefsForThisInstall(this);
         AppApplicationClass.hydrateCachedConfigIfNeeded(appContext, false);
 
+        // 1) Paint splash UI first — never start ads/navigation before first layout
+        inflateSplashContent();
+        applyDefaultSplashBranding();
+        AdUtils.applyFullscreenImmersiveFlags(this);
+
+        View content = findViewById(android.R.id.content);
+        if (content != null) {
+            content.post(this::onSplashFirstFrame);
+        } else {
+            mainHandler.post(this::onSplashFirstFrame);
+        }
+    }
+
+    /**
+     * Called after splash layout is attached & posted to the main queue (first frame ready).
+     */
+    private void onSplashFirstFrame() {
+        if (splashFlowStarted || !AdUtils.isActivityValid(this)) {
+            return;
+        }
+        splashFlowStarted = true;
+        splashUiShownAtMs = SystemClock.elapsedRealtime();
+        AdUtils.logD("Splash first frame ready layout=" + provideSplashLayoutResId());
+
+        final Context appContext = getApplicationContext();
+        AppApplicationClass.initTradPlusSafe(appContext);
+
         boolean firstTimeDone = SessionManager.getBoolean(
                 appContext, SessionManager.KEY_SPLASH_FIRST_TIME_DONE, false);
         boolean splashAllTime = SessionManager.getBoolean(
@@ -58,16 +87,9 @@ public class SplashActivity extends AppCompatActivity {
         boolean hasCache = !TextUtils.isEmpty(
                 SessionManager.getString(appContext, SessionManager.KEY_CACHED_ADS_CONFIG, ""));
 
-        inflateSplashContent();
-        AdUtils.applyFullscreenImmersiveFlags(this);
-        applyDefaultSplashBranding();
-        AppApplicationClass.initTradPlusSafe(appContext);
-        splashUiShownAtMs = SystemClock.elapsedRealtime();
-
-        // Returning + splashAllTime=false → keep splash visible briefly, then host callback
         if (firstTimeDone && !splashAllTime) {
             AppApplicationClass.scheduleDeferredPostSplashInit(appContext);
-            postSplashInitializeComplete(true);
+            scheduleSplashInitializeComplete(true);
             return;
         }
 
@@ -76,29 +98,41 @@ public class SplashActivity extends AppCompatActivity {
             initInstallReferrerAndFetchData();
         } else {
             configFromCache = true;
-            AdUtils.logD("Splash returning launch: using cached config (worker handles refresh)");
+            AdUtils.logD("Splash returning launch: using cached config");
             InitDataAfter();
         }
     }
 
     /**
-     * Host may override to return {@code R.layout.activity_splash} directly.
-     * Default: {@link SmartAdsConfig#getSplashLayoutResId()}, else library default.
+     * Priority: subclass override → SmartAdsConfig → app {@code activity_splash} → library default.
      */
     @LayoutRes
     protected int provideSplashLayoutResId() {
         int fromConfig = SmartAdsConfig.getInstance().getSplashLayoutResId();
-        return fromConfig != 0 ? fromConfig : R.layout.activity_start_main;
+        if (fromConfig != 0) {
+            return fromConfig;
+        }
+        int byName = getResources().getIdentifier("activity_splash", "layout", getPackageName());
+        if (byName != 0) {
+            AdUtils.logD("Splash auto-detected layout/activity_splash");
+            return byName;
+        }
+        return R.layout.activity_start_main;
     }
 
     private void inflateSplashContent() {
         int layoutRes = provideSplashLayoutResId();
-        AdUtils.logD("Splash inflate layoutRes=" + layoutRes
-                + " configRes=" + SmartAdsConfig.getInstance().getSplashLayoutResId());
+        AdUtils.logD("Splash setContentView res=" + layoutRes);
         try {
             setContentView(layoutRes);
         } catch (Throwable t) {
-            AdUtils.logE("Splash custom layout failed — falling back to library default", t);
+            AdUtils.logE("Splash custom layout inflate failed — library default", t);
+            setContentView(R.layout.activity_start_main);
+        }
+        // If root is still empty, force a visible fallback so we never stick on pure black
+        View content = findViewById(android.R.id.content);
+        if (content instanceof ViewGroup && ((ViewGroup) content).getChildCount() == 0) {
+            AdUtils.logD("Splash content empty — forcing library default");
             setContentView(R.layout.activity_start_main);
         }
     }
@@ -108,7 +142,10 @@ public class SplashActivity extends AppCompatActivity {
         TextView tvTitle = findSplashText("tv_splash_title");
         int logoRes = SmartAdsConfig.getInstance().getSplashLogoResId();
         if (ivLogo != null && logoRes != 0) {
-            ivLogo.setImageResource(logoRes);
+            try {
+                ivLogo.setImageResource(logoRes);
+            } catch (Throwable ignored) {
+            }
         }
         String appName = SmartAdsConfig.getInstance().getAppDisplayName();
         if (TextUtils.isEmpty(appName)) {
@@ -141,11 +178,14 @@ public class SplashActivity extends AppCompatActivity {
                 return v;
             }
         }
-        if ("iv_splash_logo".equals(idName)) {
-            return findViewById(R.id.iv_splash_logo);
-        }
-        if ("tv_splash_title".equals(idName)) {
-            return findViewById(R.id.tv_splash_title);
+        try {
+            if ("iv_splash_logo".equals(idName)) {
+                return findViewById(R.id.iv_splash_logo);
+            }
+            if ("tv_splash_title".equals(idName)) {
+                return findViewById(R.id.tv_splash_title);
+            }
+        } catch (Throwable ignored) {
         }
         return null;
     }
@@ -207,10 +247,8 @@ public class SplashActivity extends AppCompatActivity {
         Context appContext = getApplicationContext();
         AppApplicationClass.initCoreManagers(appContext);
         AppApplicationClass.initFacebookSdkFromCachedJson(appContext);
-
         AdConfigWorker.scheduleNextSync(appContext, false);
         FullScreenAdPreloader.preloadAll(appContext);
-
         CheckAndShow();
     }
 
@@ -225,6 +263,7 @@ public class SplashActivity extends AppCompatActivity {
     }
 
     protected void ShowSplashAd() {
+        // No dark loading dialog — host splash stays visible while ad loads
         AdsHandler.ShowSplashAdSpecial(this, this::IntentAhead);
     }
 
@@ -238,16 +277,15 @@ public class SplashActivity extends AppCompatActivity {
                 .apply();
 
         PreLoanBigNativeAd.preloadBigNativeAdFunc(this);
-        postSplashInitializeComplete(configFromCache);
+        scheduleSplashInitializeComplete(configFromCache);
     }
 
-    /**
-     * Wait until splash has been on screen briefly + one frame, so host can register
-     * {@code OnSplashInitializeComplete} after {@code super.onCreate()} and UI can paint.
-     */
-    private void postSplashInitializeComplete(boolean fromCache) {
-        long elapsed = SystemClock.elapsedRealtime() - splashUiShownAtMs;
-        long delay = Math.max(0L, MIN_SPLASH_VISIBLE_MS - elapsed);
+    private void scheduleSplashInitializeComplete(boolean fromCache) {
+        long elapsed = splashUiShownAtMs > 0
+                ? (SystemClock.elapsedRealtime() - splashUiShownAtMs)
+                : 0L;
+        long delay = Math.max(MIN_SPLASH_VISIBLE_MS - elapsed, 50L);
+        AdUtils.logD("Splash handoff in " + delay + "ms (fromCache=" + fromCache + ")");
         mainHandler.postDelayed(() -> notifySplashInitializeComplete(fromCache), delay);
     }
 
