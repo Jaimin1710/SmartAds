@@ -6,7 +6,7 @@
  * App calls: {baseUrl}vd.php?utmdata=...
  * Response MUST be Base64( JSON array with 1 object ). Do not echo raw JSON.
  *
- * SmartAds 1.1.0 — keep this schema in sync with library.
+ * SmartAds 1.1.1 — keep this schema in sync with library.
  */
 header('Content-Type: text/plain; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate');
@@ -44,6 +44,8 @@ $config = [
         'bcnt' => 1,
         'qintercnt' => 1,
         'qbackcnt' => 1,
+        // AppOpen on app pause→resume: every Nth return (2 = 2nd, 4th…). Needs onresume=true
+        // Alternates onpauseappopen ↔ onpauseappopen2 each load
         'pausecnt' => 2,
         'fullscreenontime' => false,
         'fullscreentime' => 0,

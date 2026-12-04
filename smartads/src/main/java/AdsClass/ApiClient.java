@@ -368,6 +368,8 @@ public final class ApiClient {
         // Warm fullscreen pools + shared big/small native preload (not splash-only)
         FullScreenAdPreloader.preloadAll(context);
         ParallelPriorityPreloadNativeManager.preloadIfConfigured(context);
+        // Pause/resume AppOpen units (onpauseappopen / onpauseappopen2)
+        AppOpenManager.preloadAfterConfig(context);
     }
 
     private static boolean matchesDynamicPrefix(String key) {
