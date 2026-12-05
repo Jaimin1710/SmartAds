@@ -59,7 +59,11 @@ public final class ApiClient {
     }
 
     public static String getEffectiveBaseUrl() {
-        // Prefer JNI (obfuscated in .so) so plaintext URL is not in Java/smali
+        // Host app sets production URL (ideally from app JNI) via SmartAdsConfig
+        String configuredFallback = SmartAdsConfig.getInstance().getFallbackBaseUrl();
+        if (!TextUtils.isEmpty(configuredFallback)) {
+            return ensureTrailingSlash(configuredFallback);
+        }
         if (nativeLoaded) {
             try {
                 String jniUrl = baseURL();
@@ -69,10 +73,6 @@ public final class ApiClient {
             } catch (UnsatisfiedLinkError | Exception e) {
                 AdUtils.logE("Native baseURL() call failed", e);
             }
-        }
-        String configuredFallback = SmartAdsConfig.getInstance().getFallbackBaseUrl();
-        if (!TextUtils.isEmpty(configuredFallback)) {
-            return ensureTrailingSlash(configuredFallback);
         }
         return ensureTrailingSlash(DEFAULT_FALLBACK_BASE_URL);
     }
