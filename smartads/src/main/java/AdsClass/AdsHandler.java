@@ -337,7 +337,7 @@ public final class AdsHandler {
                 }
                 AdUtils.logD("Qureka CustomTab url=" + url);
                 if (!QurekaAdManager.openUrlInCustomTab(activity, url, onSuccessDone)) {
-                    if (!QurekaAdManager.openQurekaWebView(activity, url, onSuccessDone)) {
+                    if (!QurekaAdManager.openInDefaultBrowser(activity, url, onSuccessDone)) {
                         AdUtils.logD("Qureka open failed");
                         onFallback.run();
                     }

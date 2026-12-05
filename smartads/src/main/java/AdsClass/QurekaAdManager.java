@@ -62,32 +62,64 @@ public final class QurekaAdManager {
         } catch (Exception e) {
             pendingResumeCallback = null;
             AppOpenManager.setAdCurrentlyShowing(false);
-            return openQurekaWebView(activity, url, onReturn);
+            // Never fall back to in-app WebView — open default browser instead
+            return openInDefaultBrowser(activity, url, onReturn);
+        }
+    }
+
+    /** External browser (Chrome / user default). No in-app WebView. */
+    public static boolean openInDefaultBrowser(Activity activity, String url, Runnable onReturn) {
+        if (!AdUtils.isActivityValid(activity) || TextUtils.isEmpty(url)) {
+            return false;
+        }
+        try {
+            pendingResumeCallback = onReturn;
+            AppOpenManager.setAdCurrentlyShowing(true);
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url.trim()));
+            intent.addCategory(Intent.CATEGORY_BROWSABLE);
+            activity.startActivity(intent);
+            return true;
+        } catch (Exception e) {
+            pendingResumeCallback = null;
+            AppOpenManager.setAdCurrentlyShowing(false);
+            AdUtils.logE("Default browser open failed", e);
+            return false;
         }
     }
 
     public static boolean openQurekaWebView(Activity activity, String url, Runnable onClose) {
+        // Kept for rare legacy callers — prefer Custom Tab / default browser.
         if (!AdUtils.isActivityValid(activity) || TextUtils.isEmpty(url)) {
             return false;
         }
-        pendingResumeCallback = onClose;
-        Intent intent = new Intent(activity, WebQurekaActivity.class);
-        intent.putExtra(WebQurekaActivity.EXTRA_URL, url);
-        activity.startActivity(intent);
-        return true;
+        if (openUrlInCustomTab(activity, url, onClose)) {
+            return true;
+        }
+        return openInDefaultBrowser(activity, url, onClose);
     }
 
+    /**
+     * Custom / Qureka native click: show interstitial, then Custom Chrome Tab.
+     * If Custom Tab unavailable → user default browser. Never opens in-app WebView.
+     */
     public static boolean openCustomLink(Activity activity, String url, Runnable onClose) {
         if (!AdUtils.isActivityValid(activity) || TextUtils.isEmpty(url)) {
             return false;
         }
-        if (SessionManager.getBoolean(activity, SessionManager.KEY_IS_CUSTOM_TAB_EXTRA_ADS, false)) {
-            return openUrlInCustomTab(activity, url, onClose);
-        }
-        pendingResumeCallback = onClose;
-        Intent intent = new Intent(activity, CustomLinkActivity.class);
-        intent.putExtra(CustomLinkActivity.EXTRA_URL, url);
-        activity.startActivity(intent);
+        final String finalUrl = url.trim();
+        AdsHandler.ShowFullScreenAd(activity, () -> {
+            if (!AdUtils.isActivityValid(activity)) {
+                if (onClose != null) {
+                    onClose.run();
+                }
+                return;
+            }
+            if (!openUrlInCustomTab(activity, finalUrl, onClose)) {
+                if (!openInDefaultBrowser(activity, finalUrl, onClose) && onClose != null) {
+                    onClose.run();
+                }
+            }
+        });
         return true;
     }
 
@@ -123,20 +155,17 @@ public final class QurekaAdManager {
             }
         }
 
-        List<Integer> priorities = SessionManager.getIntList(activity, SessionManager.KEY_EXTRA_ADS_PRIORITY);
-        int selectedMode = priorities.isEmpty() ? 4 : priorities.get(0);
-        boolean preferCustomTab = SessionManager.getBoolean(
-                activity, SessionManager.KEY_IS_CUSTOM_TAB_EXTRA_ADS, true);
         String url = getNextQurekaUrl(activity);
         if (TextUtils.isEmpty(url)) {
             return false;
         }
 
         lastExtraAdTimeMs = SystemClock.elapsedRealtime();
-        if (selectedMode == 5 || !preferCustomTab) {
-            return openQurekaWebView(activity, url, onComplete);
+        // Always Custom Tab (or default browser) — no in-app WebView
+        if (!openUrlInCustomTab(activity, url, onComplete)) {
+            return openInDefaultBrowser(activity, url, onComplete);
         }
-        return openUrlInCustomTab(activity, url, onComplete);
+        return true;
     }
 
     /**
