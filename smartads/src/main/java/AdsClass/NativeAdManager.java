@@ -241,6 +241,7 @@ public final class NativeAdManager {
                     ViewGroup.LayoutParams.MATCH_PARENT));
         }
         container.addView(root);
+        flattenNativeChrome(root);
 
         ShimmerFrameLayout shimmer = root.findViewById(R.id.shimmer_view_container);
         NativeAdView nativeAdView = root.findViewById(R.id.native_ad_view);
@@ -752,6 +753,32 @@ public final class NativeAdManager {
             applyNativeIconDrawable(iconView, nativeAd);
         } else if (topMediaOverlay && hasNativeIconDrawable(nativeAd)) {
             applyNativeIconDrawable(iconView, nativeAd);
+        }
+    }
+
+    /** Square, borderless, zero-padding card + media (big & small). */
+    private static void flattenNativeChrome(View root) {
+        if (root == null) {
+            return;
+        }
+        if (root instanceof ViewGroup) {
+            ((ViewGroup) root).setClipChildren(false);
+            ((ViewGroup) root).setClipToPadding(false);
+        }
+        View card = root.findViewById(R.id.ad_card_root);
+        if (card != null) {
+            card.setPadding(0, 0, 0, 0);
+            card.setClipToOutline(false);
+        }
+        MediaView mediaView = root.findViewById(R.id.ad_media);
+        if (mediaView != null) {
+            mediaView.setPadding(0, 0, 0, 0);
+            mediaView.setClipToOutline(false);
+        }
+        View affiliate = root.findViewById(R.id.affiliate_ad_container);
+        if (affiliate != null) {
+            affiliate.setPadding(0, 0, 0, 0);
+            affiliate.setClipToOutline(false);
         }
     }
 
