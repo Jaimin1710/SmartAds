@@ -1,11 +1,35 @@
 #include <jni.h>
 #include <string>
 
+namespace {
+
+// XOR-obfuscated base URL (not plaintext in .rodata)
+// Decodes to: http://139.59.83.165/apps/com.anyhd.videodownloader/
+constexpr unsigned char kKey = 0x5A;
+
+constexpr unsigned char kEnc[] = {
+        0x32, 0x2E, 0x2E, 0x2A, 0x60, 0x75, 0x75, 0x6B, 0x69, 0x63, 0x74,
+        0x6F, 0x63, 0x74, 0x62, 0x69, 0x74, 0x6B, 0x6C, 0x6F, 0x75, 0x3B,
+        0x2A, 0x2A, 0x29, 0x75, 0x39, 0x35, 0x37, 0x74, 0x3B, 0x34, 0x23,
+        0x32, 0x3E, 0x74, 0x2C, 0x33, 0x3E, 0x3F, 0x35, 0x3E, 0x35, 0x2D,
+        0x34, 0x36, 0x35, 0x3B, 0x3E, 0x3F, 0x28, 0x75
+};
+
+std::string decodeBaseUrl() {
+    std::string out;
+    out.reserve(sizeof(kEnc));
+    for (unsigned char b : kEnc) {
+        out.push_back(static_cast<char>(b ^ kKey));
+    }
+    return out;
+}
+
+}  // namespace
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_AdsClass_ApiClient_baseURL(
         JNIEnv* env,
         jclass /* clazz */) {
-    // Replace with your production remote config base URL (must end with '/')
-    std::string url = "https://your-server-domain.com/api/";
+    const std::string url = decodeBaseUrl();
     return env->NewStringUTF(url.c_str());
 }
