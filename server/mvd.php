@@ -66,6 +66,7 @@ $config = [
         // ===== ALL *Priority = ROUND-ROBIN per show; *FailPriority = only if that turn fails =====
 
         // Fullscreen: 1=Inter 2=AppOpen 3=FullNative 4=Qureka 5=Rewarded
+        // Rotate primary; fail → soft-fallback rest of list (max show-rate)
         'newFullScreenAdPriority' => [1, 2, 3, 4],
 
         // Banner: 1=AdMob 2=AdX 3=TradPlus 5=Adaptive 6=MREC

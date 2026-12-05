@@ -74,7 +74,8 @@ $config = [
         // ===== ALL *Priority = ROUND-ROBIN per show; *FailPriority = only if that turn fails =====
 
         // Fullscreen: 1=Interstitial, 2=AppOpen, 3=FullNative, 4=Qureka CustomTab, 5=Rewarded
-        // Fill qurekalinks + fullnativeads or codes 3/4 will skip
+        // Rotate which format is tried FIRST; on fail soft-fallback walks rest of list (max show-rate)
+        // Fill qurekalinks + fullnativeads or codes 3/4 will skip to next
         'newFullScreenAdPriority' => [1, 2, 3, 4],
 
         // Banner (standalone): 1=AdMob 2=AdX 3=TradPlus 5=Adaptive 6=MREC
