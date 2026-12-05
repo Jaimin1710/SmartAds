@@ -47,7 +47,7 @@ android {
 }
 
 group = "com.github.Jaimin1710"
-version = "1.3.1"
+version = "1.3.2"
 
 afterEvaluate {
     publishing {
