@@ -257,10 +257,16 @@ public final class NativeAdManager {
                 isBig ? SessionManager.KEY_BIG_NATIVE_FAIL_PRIORITY : SessionManager.KEY_SMALL_NATIVE_FAIL_PRIORITY,
                 new int[]{1, 2, 3, 4}
         );
+        // Reels: never leave the page blank — append every fill path (Google/FB/affiliate/MREC).
+        if (useReelsLayout) {
+            chain = ensureReelsMaxFillChain(chain);
+        }
 
-        // Google preload only when THIS turn's code is AdMob/AdX (1/2)
+        // Prefer preloaded Google native whenever available (reels: always try first for show-rate).
         int turnCode = chain.isEmpty() ? 0 : chain.get(0);
-        if (!isPostCallPlacement && (turnCode == 1 || turnCode == 2)) {
+        boolean tryPreload = !isPostCallPlacement
+                && (useReelsLayout || turnCode == 1 || turnCode == 2);
+        if (tryPreload) {
             boolean allowPreload = SessionManager.getBoolean(activity, SessionManager.KEY_NEED_PRELOAD_NTV, true)
                     || SessionManager.getBoolean(activity, SessionManager.KEY_PRELOAD_BIG_NTV, true);
             if (allowPreload) {
@@ -329,6 +335,10 @@ public final class NativeAdManager {
                     && ParallelPriorityPreloadNativeManager.hasPreloadNativeAdsArray(activity)) {
                 unitId = ParallelPriorityPreloadNativeManager.takeNextLiveUnitId(activity);
             } else {
+                unitId = resolveNativeUnitId(activity, code == 1, isBig, isPostCallPlacement, screenTag);
+            }
+            // Show-rate: preload array miss / invalid → fall back to static / tag unit
+            if (!SessionManager.isValidUnitId(unitId)) {
                 unitId = resolveNativeUnitId(activity, code == 1, isBig, isPostCallPlacement, screenTag);
             }
             if (!SessionManager.isValidUnitId(unitId)) {
@@ -448,6 +458,26 @@ public final class NativeAdManager {
                     affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1,
                     smallStyle, listener, useReelsLayout);
         }
+    }
+
+    /**
+     * Reels pages must fill: keep rotate order, then append any missing of 1→2→3→4→5 (MREC last).
+     */
+    private static List<Integer> ensureReelsMaxFillChain(List<Integer> chain) {
+        java.util.ArrayList<Integer> out = new java.util.ArrayList<>();
+        if (chain != null) {
+            for (Integer code : chain) {
+                if (code != null && !out.contains(code)) {
+                    out.add(code);
+                }
+            }
+        }
+        for (int code : new int[]{1, 2, 3, 4, 5}) {
+            if (!out.contains(code)) {
+                out.add(code);
+            }
+        }
+        return java.util.Collections.unmodifiableList(out);
     }
 
     private static String resolveNativeUnitId(
