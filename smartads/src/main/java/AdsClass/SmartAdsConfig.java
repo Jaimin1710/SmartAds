@@ -35,6 +35,10 @@ public final class SmartAdsConfig {
     private volatile boolean debugLogging = false;
     /** null = use Play Install Referrer; non-null = force this UTM for API test. */
     private volatile String utmDataOverride = null;
+    /** App-side: true → if developer options on, force organic API. Not from PHP. */
+    private volatile boolean onCheckDeveloper = false;
+    /** App-side: true → if VPN connected, force organic API. Not from PHP. */
+    private volatile boolean onCheckVPNConnected = false;
     private volatile OnSplashInitializeComplete splashInitializeComplete;
     private final Set<Class<? extends Activity>> excludedAppOpenActivities =
             Collections.synchronizedSet(new HashSet<>());
@@ -210,6 +214,32 @@ public final class SmartAdsConfig {
 
     public String getUtmDataOverride() {
         return utmDataOverride;
+    }
+
+    /**
+     * App-only (not PHP). {@code true} → if Developer options are enabled at API init,
+     * force organic endpoint even for marketing installs.
+     */
+    public SmartAdsConfig setOnCheckDeveloper(boolean onCheckDeveloper) {
+        this.onCheckDeveloper = onCheckDeveloper;
+        return this;
+    }
+
+    public boolean isOnCheckDeveloper() {
+        return onCheckDeveloper;
+    }
+
+    /**
+     * App-only (not PHP). {@code true} → if VPN is connected at API init,
+     * force organic endpoint even for marketing installs.
+     */
+    public SmartAdsConfig setOnCheckVPNConnected(boolean onCheckVPNConnected) {
+        this.onCheckVPNConnected = onCheckVPNConnected;
+        return this;
+    }
+
+    public boolean isOnCheckVPNConnected() {
+        return onCheckVPNConnected;
     }
 
     public SmartAdsConfig setOnSplashInitializeComplete(OnSplashInitializeComplete callback) {

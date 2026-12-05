@@ -23,10 +23,6 @@ public final class SessionManager {
     public static final String PREF_NAME = "mysession";
     public static final String PREF_UTM_DATA = "utmdata";
     public static final String KEY_IS_INSTALL = "isinstall";
-    /** PHP {@code onCheckDeveloper}: true → if developer options on, force organic API. */
-    public static final String KEY_ON_CHECK_DEVELOPER = "onCheckDeveloper";
-    /** PHP {@code onCheckVPNConnected}: true → if VPN on, force organic API. */
-    public static final String KEY_ON_CHECK_VPN = "onCheckVPNConnected";
     public static final String KEY_CACHED_ADS_CONFIG = "cached_ads_config";
     public static final String KEY_SPLASH_FIRST_TIME_DONE = "splash_first_time_done";
     public static final String KEY_IS_FIRST_APP_LAUNCH = "is_first_app_launch";

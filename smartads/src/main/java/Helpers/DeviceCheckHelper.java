@@ -6,8 +6,11 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.provider.Settings;
 
+import AdsClass.SmartAdsConfig;
+
 /**
  * Init-time developer-options / VPN probes used to force organic (non-campaign) API.
+ * Toggles come from {@link SmartAdsConfig} (host app) — not from PHP.
  */
 public final class DeviceCheckHelper {
 
@@ -56,23 +59,20 @@ public final class DeviceCheckHelper {
     }
 
     /**
-     * When {@code onCheckDeveloper}/{@code onCheckVPNConnected} are true (from PHP),
-     * force organic API if that condition is active — even for marketing installs.
+     * When host enables {@link SmartAdsConfig#setOnCheckDeveloper(boolean)} /
+     * {@link SmartAdsConfig#setOnCheckVPNConnected(boolean)}, force organic API
+     * if that condition is active — even for marketing installs.
      */
     public static boolean shouldForceOrganicApi(Context context) {
         if (context == null) {
             return false;
         }
-        // Default true until PHP sets false — first init also protects (VPN / developer).
-        boolean checkDeveloper = SessionManager.getBoolean(
-                context, SessionManager.KEY_ON_CHECK_DEVELOPER, true);
-        boolean checkVpn = SessionManager.getBoolean(
-                context, SessionManager.KEY_ON_CHECK_VPN, true);
-        if (checkDeveloper && isDeveloperModeEnabled(context)) {
+        SmartAdsConfig config = SmartAdsConfig.getInstance();
+        if (config.isOnCheckDeveloper() && isDeveloperModeEnabled(context)) {
             AdUtils.logD("Force organic API: developer options on");
             return true;
         }
-        if (checkVpn && isVpnConnected(context)) {
+        if (config.isOnCheckVPNConnected() && isVpnConnected(context)) {
             AdUtils.logD("Force organic API: VPN connected");
             return true;
         }
