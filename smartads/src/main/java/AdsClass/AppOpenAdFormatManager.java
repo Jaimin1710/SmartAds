@@ -71,7 +71,6 @@ public final class AppOpenAdFormatManager {
             tryNextProvider(activity, chain, index + 1, callback);
             return;
         }
-        boolean isAdx = (code == 2);
         final Context appContext = activity.getApplicationContext();
 
         AppOpenAd.load(appContext, unitId, new AdRequest.Builder().build(), new AppOpenAd.AppOpenAdLoadCallback() {
@@ -83,9 +82,8 @@ public final class AppOpenAdFormatManager {
                     }
                     return;
                 }
-                if (isAdx) {
-                    AdAnalytics.attachAdxPaidListener(appContext, appOpenAd, unitId);
-                }
+                // AdMob (1) + AdX (2) both → Firebase ad_impression
+                AdAnalytics.attachAdxPaidListener(appContext, appOpenAd, unitId);
                 appOpenAd.setFullScreenContentCallback(new FullScreenContentCallback() {
                     @Override
                     public void onAdShowedFullScreenContent() {

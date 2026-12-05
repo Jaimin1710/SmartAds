@@ -217,7 +217,8 @@ public final class BannerAdManager {
             }
 
             AdSize resolvedSize = resolveAdSize(activity, outerContainer, explicitSize, useAdaptive);
-            loadGoogleBanner(activity, bannerSlot, shimmer, unitId, resolvedSize, code == 2,
+            // AdMob (1) + AdX (2) both need OnPaidEventListener → Firebase ad_impression
+            loadGoogleBanner(activity, bannerSlot, shimmer, unitId, resolvedSize, true,
                     () -> {
                         if (listener != null) {
                             listener.onAdLoaded();

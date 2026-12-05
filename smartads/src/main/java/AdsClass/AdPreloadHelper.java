@@ -53,20 +53,17 @@ public final class AdPreloadHelper {
         }
 
         String chosenUnit = "";
-        boolean isAdx = false;
         for (int code : chain) {
             if (code == 1) {
                 String u = SessionManager.getString(appContext, SessionManager.KEY_POSTCALL_ADMOB_BIGNATIVE, "");
                 if (SessionManager.isValidUnitId(u)) {
                     chosenUnit = u;
-                    isAdx = false;
                     break;
                 }
             } else if (code == 2) {
                 String u = SessionManager.getString(appContext, SessionManager.KEY_POSTCALL_ADX_BIGNATIVE, "");
                 if (SessionManager.isValidUnitId(u)) {
                     chosenUnit = u;
-                    isAdx = true;
                     break;
                 }
             }
@@ -78,13 +75,11 @@ public final class AdPreloadHelper {
         }
 
         final String unitId = chosenUnit;
-        final boolean attachAdx = isAdx;
         new Handler(Looper.getMainLooper()).post(() -> {
             AdLoader loader = new AdLoader.Builder(appContext, unitId)
                     .forNativeAd(nativeAd -> {
-                        if (attachAdx) {
-                            AdAnalytics.attachAdxPaidListener(appContext, nativeAd, unitId);
-                        }
+                        // AdMob + AdX both → Firebase ad_impression
+                        AdAnalytics.attachAdxPaidListener(appContext, nativeAd, unitId);
                         if (cachedPostCallNative != null && cachedPostCallNative.getAd() != null) {
                             cachedPostCallNative.getAd().destroy();
                         }

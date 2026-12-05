@@ -354,7 +354,8 @@ public final class NativeAdManager {
             }
             AdUtils.logD("Reels/Native Google code=" + code + " unit=" + unitId
                     + " reels=" + useReelsLayout);
-            loadGoogleNativeAd(activity, unitId, code == 2,
+            // AdMob (1) + AdX (2) both need OnPaidEventListener → Firebase ad_impression
+            loadGoogleNativeAd(activity, unitId, true,
                     ad -> {
                         if (!AdUtils.isActivityValid(activity)) {
                             ad.destroy();

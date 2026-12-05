@@ -25,8 +25,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import Helpers.AdUtils;
 
 /**
- * Unified revenue and impression analytics for AdX (OnPaidEventListener) and TradPlus/Facebook
- * (TPAdInfo eCPM / 1000.0), dispatching events to both Firebase Analytics and Meta AppEventsLogger.
+ * Unified revenue and impression analytics for Google AdMob/AdX (OnPaidEventListener) and
+ * TradPlus/Facebook (TPAdInfo eCPM / 1000.0), to Firebase Analytics + Meta AppEventsLogger.
  */
 public final class AdAnalytics {
 
@@ -113,7 +113,7 @@ public final class AdAnalytics {
         }
         double value = adValue.getValueMicros() / 1_000_000.0;
         String currency = TextUtils.isEmpty(adValue.getCurrencyCode()) ? "USD" : adValue.getCurrencyCode();
-        String adSource = "ADX";
+        String adSource = "AdMob";
         if (responseInfo != null) {
             AdapterResponseInfo loaded = responseInfo.getLoadedAdapterResponseInfo();
             if (loaded != null && !TextUtils.isEmpty(loaded.getAdSourceName())) {
@@ -124,7 +124,7 @@ public final class AdAnalytics {
         String safeFormat = adFormat != null ? adFormat : "unknown";
 
         Bundle firebaseBundle = new Bundle();
-        firebaseBundle.putString(FirebaseAnalytics.Param.AD_PLATFORM, "ADX");
+        firebaseBundle.putString(FirebaseAnalytics.Param.AD_PLATFORM, "Google");
         firebaseBundle.putString(FirebaseAnalytics.Param.AD_SOURCE, adSource);
         firebaseBundle.putString(FirebaseAnalytics.Param.AD_FORMAT, safeFormat);
         firebaseBundle.putString(FirebaseAnalytics.Param.AD_UNIT_NAME, safeUnit);
@@ -133,7 +133,7 @@ public final class AdAnalytics {
         logFirebaseEvent(context, FirebaseAnalytics.Event.AD_IMPRESSION, firebaseBundle);
 
         Bundle fbBundle = new Bundle();
-        fbBundle.putString("ad_platform", "ADX");
+        fbBundle.putString("ad_platform", "Google");
         fbBundle.putString("ad_source", adSource);
         fbBundle.putString("ad_format", safeFormat);
         fbBundle.putString("ad_unit_name", safeUnit);

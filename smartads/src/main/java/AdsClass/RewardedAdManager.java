@@ -71,7 +71,8 @@ public final class RewardedAdManager {
                 tryNextProvider(activity, chain, index + 1, callback);
                 return;
             }
-            loadGoogleRewarded(activity, unitId, code == 2,
+            // AdMob (1) + AdX (2) both need OnPaidEventListener → Firebase ad_impression
+            loadGoogleRewarded(activity, unitId, true,
                     earned -> {
                         if (callback != null) {
                             callback.onComplete(true, earned);
@@ -116,9 +117,7 @@ public final class RewardedAdManager {
                     onFailed.run();
                     return;
                 }
-                if (isAdx) {
-                    AdAnalytics.attachAdxPaidListener(appContext, rewardedAd, unitId);
-                }
+                AdAnalytics.attachAdxPaidListener(appContext, rewardedAd, unitId);
                 rewardedAd.setFullScreenContentCallback(new FullScreenContentCallback() {
                     @Override
                     public void onAdShowedFullScreenContent() {
