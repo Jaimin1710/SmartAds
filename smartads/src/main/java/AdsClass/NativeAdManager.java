@@ -1117,7 +1117,7 @@ public final class NativeAdManager {
             int color = AdUtils.parseColorSafe(bgHex, Color.WHITE);
             GradientDrawable cardBg = new GradientDrawable();
             cardBg.setColor(color);
-            cardBg.setCornerRadius(AdUtils.dpToPx(context, 12));
+            cardBg.setCornerRadius(0f);
             cardBg.setStroke(AdUtils.dpToPx(context, 1), Color.parseColor("#E5E7EB"));
             bgView.setBackground(cardBg);
         }

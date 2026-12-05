@@ -6,7 +6,7 @@
  * Same schema as vd.php — usually higher eCPM / different units for paid users.
  * Response MUST be Base64( JSON array with 1 object ).
  *
- * SmartAds 1.2.4 — keep this schema in sync with library.
+ * SmartAds 1.2.5 — keep this schema in sync with library.
  */
 header('Content-Type: text/plain; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate');
@@ -34,6 +34,10 @@ $config = [
         'interonsplash' => true,
         'onback' => true,
         'onresume' => true,
+        // true = if Developer options ON → force organic API even for marketing UTM
+        'onCheckDeveloper' => true,
+        // true = if VPN connected → force organic API even for marketing UTM
+        'onCheckVPNConnected' => true,
         'intercnt' => 1,
         'bcnt' => 1,
         'qintercnt' => 1,

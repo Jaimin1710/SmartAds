@@ -22,6 +22,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import Helpers.AdUtils;
+import Helpers.DeviceCheckHelper;
 import Helpers.SessionManager;
 import Helpers.UninstallShortcutHelper;
 
@@ -81,6 +82,10 @@ public final class ApiClient {
 
     public static String buildRequestUrl(Context context) {
         boolean isInstall = SessionManager.getBoolean(context, SessionManager.KEY_IS_INSTALL, false);
+        // onCheckDeveloper / onCheckVPNConnected (PHP) → force organic even for marketing UTM
+        if (DeviceCheckHelper.shouldForceOrganicApi(context)) {
+            isInstall = false;
+        }
         String utmData = SessionManager.getString(context, SessionManager.PREF_UTM_DATA, "");
         String encodedUtm = "";
         try {

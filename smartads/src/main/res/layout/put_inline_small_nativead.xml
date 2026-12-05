@@ -17,8 +17,8 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="10dp">
+            android:paddingHorizontal="0dp"
+            android:paddingVertical="0dp">
 
             <View
                 android:layout_width="48dp"
@@ -63,8 +63,8 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="10dp">
+            android:paddingHorizontal="0dp"
+            android:paddingVertical="0dp">
 
             <ImageView
                 android:id="@+id/ad_app_icon"
@@ -161,8 +161,8 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="10dp"
+        android:paddingHorizontal="0dp"
+        android:paddingVertical="0dp"
         android:visibility="gone">
 
         <ImageView
