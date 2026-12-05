@@ -34,8 +34,11 @@ import com.tradplus.ads.base.bean.TPBaseAd;
 import com.tradplus.ads.open.nativead.NativeAdListener;
 import com.tradplus.ads.open.nativead.TPNative;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import Helpers.AdUtils;
 import Helpers.SessionManager;
@@ -65,6 +68,8 @@ public final class NativeAdManager {
 
     private static int affiliateRotationIndex = 0;
     private static int customNativeImageIndex = 0;
+    /** Reels page rotate — each ad slot advances (Google / FB / Qureka / …). */
+    private static final AtomicInteger REELS_NATIVE_CURSOR = new AtomicInteger(0);
 
     private NativeAdManager() {
     }
@@ -249,24 +254,24 @@ public final class NativeAdManager {
 
         // Rotate primary codes per show; fail array only if that turn fails.
         // overrideChain (uninstall/postcall) is already a rotated chain from caller.
-        List<Integer> chain = overrideChain != null && !overrideChain.isEmpty()
-                ? overrideChain
-                : InterstitialAdManager.buildRotatedShowChain(
-                activity,
-                isBig ? SessionManager.KEY_BIG_NATIVE_PRIORITY : SessionManager.KEY_SMALL_NATIVE_PRIORITY,
-                isBig ? SessionManager.KEY_BIG_NATIVE_FAIL_PRIORITY : SessionManager.KEY_SMALL_NATIVE_FAIL_PRIORITY,
-                new int[]{1, 2, 3, 4}
-        );
-        // Reels: never leave the page blank — append every fill path (Google/FB/affiliate/MREC).
-        if (useReelsLayout) {
-            chain = ensureReelsMaxFillChain(chain);
+        // Reels: dedicated rotate so each page can be Google / FB / Qureka (4), then full fail fill.
+        List<Integer> chain;
+        if (overrideChain != null && !overrideChain.isEmpty()) {
+            chain = overrideChain;
+        } else if (useReelsLayout) {
+            chain = buildReelsNativeShowChain(activity);
+        } else {
+            chain = InterstitialAdManager.buildRotatedShowChain(
+                    activity,
+                    isBig ? SessionManager.KEY_BIG_NATIVE_PRIORITY : SessionManager.KEY_SMALL_NATIVE_PRIORITY,
+                    isBig ? SessionManager.KEY_BIG_NATIVE_FAIL_PRIORITY : SessionManager.KEY_SMALL_NATIVE_FAIL_PRIORITY,
+                    new int[]{1, 2, 3, 4}
+            );
         }
 
-        // Prefer preloaded Google native whenever available (reels: always try first for show-rate).
+        // Preload Google only when THIS page's turn is AdMob/AdX — else Qureka/FB never win a page.
         int turnCode = chain.isEmpty() ? 0 : chain.get(0);
-        boolean tryPreload = !isPostCallPlacement
-                && (useReelsLayout || turnCode == 1 || turnCode == 2);
-        if (tryPreload) {
+        if (!isPostCallPlacement && (turnCode == 1 || turnCode == 2)) {
             boolean allowPreload = SessionManager.getBoolean(activity, SessionManager.KEY_NEED_PRELOAD_NTV, true)
                     || SessionManager.getBoolean(activity, SessionManager.KEY_PRELOAD_BIG_NTV, true);
             if (allowPreload) {
@@ -274,7 +279,6 @@ public final class NativeAdManager {
                         .consumeReadyPreloadNativeAd();
                 if (preloaded != null) {
                     bindGoogleNativeAd(activity, preloaded, nativeAdView, shimmer, isBig, smallStyle);
-                    // Keep pool warm for next reels/big native page
                     ParallelPriorityPreloadNativeManager.preloadIfConfigured(activity);
                     if (listener != null) {
                         listener.onAdLoaded();
@@ -461,10 +465,48 @@ public final class NativeAdManager {
     }
 
     /**
-     * Reels pages must fill: keep rotate order, then append any missing of 1→2→3→4→5 (MREC last).
+     * Each reels ad page advances primary (incl. Qureka/4 when creatives exist),
+     * then fail waterfall, then hard append 1→2→3→4→5 so the page still fills.
      */
+    private static List<Integer> buildReelsNativeShowChain(Context context) {
+        ArrayList<Integer> primary = new ArrayList<>(
+                SessionManager.getIntList(context, SessionManager.KEY_BIG_NATIVE_PRIORITY));
+        if (primary.isEmpty()) {
+            Collections.addAll(primary, 1, 2, 3, 4);
+        }
+        if (hasQurekaOrAffiliateCreative(context) && !primary.contains(4)) {
+            primary.add(4);
+        }
+        int idx = Math.floorMod(REELS_NATIVE_CURSOR.getAndIncrement(), primary.size());
+        int turn = primary.get(idx);
+        ArrayList<Integer> chain = new ArrayList<>();
+        chain.add(turn);
+        for (Integer fail : SessionManager.getIntList(context, SessionManager.KEY_BIG_NATIVE_FAIL_PRIORITY)) {
+            if (fail != null && !chain.contains(fail)) {
+                chain.add(fail);
+            }
+        }
+        AdUtils.logD("Reels native turn=" + turn + " chain=" + ensureReelsMaxFillChain(chain));
+        return ensureReelsMaxFillChain(chain);
+    }
+
+    private static boolean hasQurekaOrAffiliateCreative(Context context) {
+        if (!SessionManager.getStringList(context, SessionManager.KEY_AFFILIATE_HEADLINE).isEmpty()) {
+            return true;
+        }
+        if (!SessionManager.getStringList(context, SessionManager.KEY_NTV_IMAGE_LIST).isEmpty()) {
+            return true;
+        }
+        if (!SessionManager.getStringList(context, SessionManager.KEY_QUREKA_LINKS).isEmpty()) {
+            return true;
+        }
+        String link = SessionManager.getString(context, SessionManager.KEY_AFFILIATE_AD_LINK, "");
+        return !TextUtils.isEmpty(link);
+    }
+
+    /** Reels pages must fill: keep rotate order, then append any missing of 1→2→3→4→5 (MREC last). */
     private static List<Integer> ensureReelsMaxFillChain(List<Integer> chain) {
-        java.util.ArrayList<Integer> out = new java.util.ArrayList<>();
+        ArrayList<Integer> out = new ArrayList<>();
         if (chain != null) {
             for (Integer code : chain) {
                 if (code != null && !out.contains(code)) {
@@ -477,7 +519,7 @@ public final class NativeAdManager {
                 out.add(code);
             }
         }
-        return java.util.Collections.unmodifiableList(out);
+        return Collections.unmodifiableList(out);
     }
 
     private static String resolveNativeUnitId(
@@ -878,15 +920,28 @@ public final class NativeAdManager {
 
     private static synchronized AffiliateAdModel getNextAffiliateAd(Context context) {
         List<String> headlines = SessionManager.getStringList(context, SessionManager.KEY_AFFILIATE_HEADLINE);
-        if (headlines.isEmpty()) {
-            return null;
-        }
         List<String> logos = SessionManager.getStringList(context, SessionManager.KEY_AFFILIATE_LOGO);
         List<String> subtexts = SessionManager.getStringList(context, SessionManager.KEY_AFFILIATE_SUBTEXT);
         List<String> buttons = SessionManager.getStringList(context, SessionManager.KEY_AFFILIATE_BUTTON);
         String link = SessionManager.getString(context, SessionManager.KEY_AFFILIATE_AD_LINK, "");
         if (TextUtils.isEmpty(link)) {
             link = QurekaAdManager.getNextQurekaUrl(context);
+        }
+
+        // Qureka image-only (no affiliate headlines) still valid for reels full-bleed
+        if (headlines.isEmpty()) {
+            if (TextUtils.isEmpty(link)
+                    && SessionManager.getStringList(context, SessionManager.KEY_NTV_IMAGE_LIST).isEmpty()
+                    && SessionManager.getStringList(context, SessionManager.KEY_QUREKA_LINKS).isEmpty()) {
+                return null;
+            }
+            if (TextUtils.isEmpty(link)) {
+                link = QurekaAdManager.getNextQurekaUrl(context);
+            }
+            if (TextUtils.isEmpty(link)) {
+                return null;
+            }
+            return new AffiliateAdModel("", "Sponsored", "", "Open", link);
         }
 
         int idx = affiliateRotationIndex % headlines.size();
