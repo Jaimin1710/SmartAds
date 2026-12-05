@@ -78,7 +78,24 @@ public final class NativeAdManager {
             FrameLayout container,
             OnAdLoadStatusListener listener
     ) {
-        showNativeInternal(activity, container, true, false, false, null, null, listener);
+        showNativeInternal(activity, container, true, false, false, null, null, listener, false);
+    }
+
+    /**
+     * Full-bleed big native for Reels / vertical ViewPager pages.
+     * Uses the shared {@code preloadnativeads} pool first (same as {@link #showBigNativeAd}).
+     * Host: put a {@code match_parent} {@link FrameLayout} in the reel page and call this.
+     */
+    public static void showBigNativeReelsView(Activity activity, FrameLayout container) {
+        showBigNativeReelsView(activity, container, null);
+    }
+
+    public static void showBigNativeReelsView(
+            Activity activity,
+            FrameLayout container,
+            OnAdLoadStatusListener listener
+    ) {
+        showNativeInternal(activity, container, true, false, false, null, null, listener, true);
     }
 
     public static void showCardNativeAd(
@@ -86,7 +103,7 @@ public final class NativeAdManager {
             FrameLayout container,
             OnAdLoadStatusListener listener
     ) {
-        showNativeInternal(activity, container, true, true, false, null, null, listener);
+        showNativeInternal(activity, container, true, true, false, null, null, listener, false);
     }
 
     /** Default = {@link SmallNativeStyle#MEDIA} (left media / isntvimg image). */
@@ -113,7 +130,7 @@ public final class NativeAdManager {
             OnAdLoadStatusListener listener
     ) {
         showNativeInternal(
-                activity, container, false, false, false, null, SmallNativeStyle.INLINE, listener);
+                activity, container, false, false, false, null, SmallNativeStyle.INLINE, listener, false);
     }
 
     /** Big-media small native (SAX-style left image + full CTA). */
@@ -127,7 +144,7 @@ public final class NativeAdManager {
             OnAdLoadStatusListener listener
     ) {
         showNativeInternal(
-                activity, container, false, false, false, null, SmallNativeStyle.MEDIA, listener);
+                activity, container, false, false, false, null, SmallNativeStyle.MEDIA, listener, false);
     }
 
     /** Compact — media on top → logo + text → full CTA. */
@@ -141,7 +158,7 @@ public final class NativeAdManager {
             OnAdLoadStatusListener listener
     ) {
         showNativeInternal(
-                activity, container, false, false, false, null, SmallNativeStyle.COMPACT, listener);
+                activity, container, false, false, false, null, SmallNativeStyle.COMPACT, listener, false);
     }
 
     static void showNativeWithCustomChain(
@@ -154,7 +171,7 @@ public final class NativeAdManager {
     ) {
         showNativeInternal(
                 activity, container, isBig, false, isPostCallPlacement, customChain,
-                isBig ? null : SmallNativeStyle.MEDIA, listener);
+                isBig ? null : SmallNativeStyle.MEDIA, listener, false);
     }
 
     private static void showNativeInternal(
@@ -165,7 +182,8 @@ public final class NativeAdManager {
             boolean isPostCallPlacement,
             List<Integer> overrideChain,
             SmallNativeStyle smallStyle,
-            OnAdLoadStatusListener listener
+            OnAdLoadStatusListener listener,
+            boolean useReelsLayout
     ) {
         if (!AdUtils.isActivityValid(activity) || container == null) {
             if (listener != null) {
@@ -191,7 +209,9 @@ public final class NativeAdManager {
         container.removeAllViews();
 
         int layoutRes;
-        if (useCardLayout) {
+        if (useReelsLayout) {
+            layoutRes = R.layout.put_reels_big_nativead;
+        } else if (useCardLayout) {
             layoutRes = R.layout.put_card_nativead;
         } else if (isBig) {
             layoutRes = R.layout.put_big_nativead;
@@ -203,6 +223,11 @@ public final class NativeAdManager {
             layoutRes = R.layout.put_media_small_nativead;
         }
         View root = LayoutInflater.from(activity).inflate(layoutRes, container, false);
+        if (useReelsLayout) {
+            root.setLayoutParams(new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+        }
         container.addView(root);
 
         ShimmerFrameLayout shimmer = root.findViewById(R.id.shimmer_view_container);

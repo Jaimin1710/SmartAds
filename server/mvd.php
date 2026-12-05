@@ -6,7 +6,7 @@
  * Same schema as vd.php — usually higher eCPM / different units for paid users.
  * Response MUST be Base64( JSON array with 1 object ).
  *
- * SmartAds 1.1.9 — keep this schema in sync with library.
+ * SmartAds 1.2.0 — keep this schema in sync with library.
  */
 header('Content-Type: text/plain; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate');
