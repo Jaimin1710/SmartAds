@@ -1116,9 +1116,10 @@ public final class NativeAdManager {
         if (bgView != null && !TextUtils.isEmpty(bgHex)) {
             int color = AdUtils.parseColorSafe(bgHex, Color.WHITE);
             GradientDrawable cardBg = new GradientDrawable();
+            cardBg.setShape(GradientDrawable.RECTANGLE);
             cardBg.setColor(color);
             cardBg.setCornerRadius(0f);
-            cardBg.setStroke(AdUtils.dpToPx(context, 1), Color.parseColor("#E5E7EB"));
+            // No stroke — border-less full-width native
             bgView.setBackground(cardBg);
         }
 
