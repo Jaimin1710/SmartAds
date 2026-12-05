@@ -84,6 +84,8 @@ public final class NativeAdManager {
     /**
      * Full-bleed big native for Reels / vertical ViewPager pages.
      * Uses the shared {@code preloadnativeads} pool first (same as {@link #showBigNativeAd}).
+     * Facebook/TradPlus (code 3) also uses the reels full-bleed layout.
+     * Native fail → medium-rectangle banner centered on screen.
      * Host: put a {@code match_parent} {@link FrameLayout} in the reel page and call this.
      */
     public static void showBigNativeReelsView(Activity activity, FrameLayout container) {
@@ -96,6 +98,11 @@ public final class NativeAdManager {
             OnAdLoadStatusListener listener
     ) {
         showNativeInternal(activity, container, true, false, false, null, null, listener, true);
+    }
+
+    /** Warm Google native pool before Reels tab opens. */
+    public static void preloadBigNativeForReels(Context context) {
+        PreLoanBigNativeAd.preloadBigNativeAdFunc(context);
     }
 
     public static void showCardNativeAd(
@@ -261,6 +268,8 @@ public final class NativeAdManager {
                         .consumeReadyPreloadNativeAd();
                 if (preloaded != null) {
                     bindGoogleNativeAd(activity, preloaded, nativeAdView, shimmer, isBig, smallStyle);
+                    // Keep pool warm for next reels/big native page
+                    ParallelPriorityPreloadNativeManager.preloadIfConfigured(activity);
                     if (listener != null) {
                         listener.onAdLoaded();
                     }
@@ -282,7 +291,8 @@ public final class NativeAdManager {
                 chain,
                 0,
                 smallStyle,
-                listener
+                listener,
+                useReelsLayout
         );
     }
 
@@ -299,7 +309,8 @@ public final class NativeAdManager {
             List<Integer> chain,
             int index,
             SmallNativeStyle smallStyle,
-            OnAdLoadStatusListener listener
+            OnAdLoadStatusListener listener,
+            boolean useReelsLayout
     ) {
         if (!AdUtils.isActivityValid(activity) || index >= chain.size()) {
             BannerAdManager.stopShimmer(shimmer);
@@ -322,9 +333,12 @@ public final class NativeAdManager {
             }
             if (!SessionManager.isValidUnitId(unitId)) {
                 tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
-                        affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, smallStyle, listener);
+                        affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1,
+                        smallStyle, listener, useReelsLayout);
                 return;
             }
+            AdUtils.logD("Reels/Native Google code=" + code + " unit=" + unitId
+                    + " reels=" + useReelsLayout);
             loadGoogleNativeAd(activity, unitId, code == 2,
                     ad -> {
                         if (!AdUtils.isActivityValid(activity)) {
@@ -332,27 +346,32 @@ public final class NativeAdManager {
                             return;
                         }
                         bindGoogleNativeAd(activity, ad, nativeAdView, shimmer, isBig, smallStyle);
+                        ParallelPriorityPreloadNativeManager.preloadIfConfigured(activity);
                         if (listener != null) {
                             listener.onAdLoaded();
                         }
                     },
                     () -> tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
-                            affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, smallStyle, listener));
+                            affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1,
+                            smallStyle, listener, useReelsLayout));
         } else if (code == 3) {
             String fbUnitId = resolveFacebookNativeUnitId(activity, isBig, isPostCallPlacement, screenTag);
             if (!SessionManager.isValidUnitId(fbUnitId)) {
                 tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
-                        affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, smallStyle, listener);
+                        affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1,
+                        smallStyle, listener, useReelsLayout);
                 return;
             }
-            loadTradPlusNativeAd(activity, fbUnitId, tpContainer, shimmer, isBig,
+            // FB via TradPlus TPNative — reels uses full-bleed layout
+            loadTradPlusNativeAd(activity, fbUnitId, tpContainer, shimmer, isBig, useReelsLayout,
                     () -> {
                         if (listener != null) {
                             listener.onAdLoaded();
                         }
                     },
                     () -> tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
-                            affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, smallStyle, listener));
+                            affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1,
+                            smallStyle, listener, useReelsLayout));
         } else if (code == 4) {
             if (bindAffiliateNative(activity, affiliateContainer, shimmer, isBig)) {
                 if (listener != null) {
@@ -360,16 +379,18 @@ public final class NativeAdManager {
                 }
             } else {
                 tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
-                        affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, smallStyle, listener);
+                        affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1,
+                        smallStyle, listener, useReelsLayout);
             }
         } else if (code == 5 || code == 6) {
             // 5/6 banner fill so native slot is never blank:
-            // INLINE → smart/adaptive; MEDIA / COMPACT / BIG → medium rectangle
+            // INLINE → smart/adaptive; MEDIA / COMPACT / BIG / REELS → medium rectangle (centered)
             final boolean useSmartBanner = code == 5
                     && !isBig
                     && smallStyle == SmallNativeStyle.INLINE;
             final AdSize size = useSmartBanner ? null : AdSize.MEDIUM_RECTANGLE;
             final boolean useAdaptive = useSmartBanner;
+            final boolean centerBanner = useReelsLayout || isBig;
             BannerAdManager.stopShimmer(shimmer);
             if (nativeAdView != null) {
                 nativeAdView.setVisibility(View.GONE);
@@ -379,6 +400,12 @@ public final class NativeAdManager {
             }
             if (tpContainer != null) {
                 tpContainer.setVisibility(View.VISIBLE);
+                if (centerBanner) {
+                    FrameLayout.LayoutParams tpLp = new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT);
+                    tpContainer.setLayoutParams(tpLp);
+                }
                 List<Integer> bannerChain = InterstitialAdManager.buildRotatedShowChain(
                         activity,
                         SessionManager.KEY_BANNER_PRIORITY,
@@ -393,6 +420,7 @@ public final class NativeAdManager {
                         size,
                         useAdaptive,
                         false,
+                        centerBanner,
                         new BannerAdManager.OnBannerLoadListener() {
                             @Override
                             public void onAdLoaded() {
@@ -406,16 +434,19 @@ public final class NativeAdManager {
                                 tpContainer.setVisibility(View.GONE);
                                 tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView,
                                         tpContainer, affiliateContainer, screenTag, isBig,
-                                        isPostCallPlacement, chain, index + 1, smallStyle, listener);
+                                        isPostCallPlacement, chain, index + 1, smallStyle,
+                                        listener, useReelsLayout);
                             }
                         });
             } else {
                 tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
-                        affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, smallStyle, listener);
+                        affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1,
+                        smallStyle, listener, useReelsLayout);
             }
         } else {
             tryNextNativeProvider(activity, outerContainer, shimmer, nativeAdView, tpContainer,
-                    affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1, smallStyle, listener);
+                    affiliateContainer, screenTag, isBig, isPostCallPlacement, chain, index + 1,
+                    smallStyle, listener, useReelsLayout);
         }
     }
 
@@ -676,6 +707,7 @@ public final class NativeAdManager {
             FrameLayout tpContainer,
             ShimmerFrameLayout shimmer,
             boolean isBig,
+            boolean useReelsLayout,
             Runnable onSuccess,
             Runnable onFailure
     ) {
@@ -685,6 +717,7 @@ public final class NativeAdManager {
         }
         final Context appContext = activity.getApplicationContext();
         try {
+            // Facebook native via TradPlus TPNative (priority code 3)
             TPNative tpNative = new TPNative(appContext, unitId);
             tpNative.setAdListener(new NativeAdListener() {
                 @Override
@@ -696,7 +729,15 @@ public final class NativeAdManager {
                     }
                     BannerAdManager.stopShimmer(shimmer);
                     tpContainer.setVisibility(View.VISIBLE);
-                    int layoutId = isBig ? R.layout.tp_big_native : R.layout.tp_native_banner_ad;
+                    if (useReelsLayout) {
+                        FrameLayout.LayoutParams tpLp = new FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT);
+                        tpContainer.setLayoutParams(tpLp);
+                    }
+                    int layoutId = useReelsLayout
+                            ? R.layout.tp_reels_big_native
+                            : (isBig ? R.layout.tp_big_native : R.layout.tp_native_banner_ad);
                     tpNative.showAd(tpContainer, layoutId);
                     applyNativeServerColorsToTradPlus(activity, isBig, tpContainer);
                     // FB/TradPlus: same isntvimg gate as AdMob/AdX

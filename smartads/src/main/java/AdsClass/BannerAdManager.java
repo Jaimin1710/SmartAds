@@ -3,8 +3,10 @@ package AdsClass;
 import android.app.Activity;
 import android.content.Context;
 import android.util.DisplayMetrics;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
@@ -82,7 +84,7 @@ public final class BannerAdManager {
                 new int[]{1, 2, 3}
         );
 
-        showBannerWithChain(activity, container, screenTag, chain, explicitSize, useAdaptive, false, listener);
+        showBannerWithChain(activity, container, screenTag, chain, explicitSize, useAdaptive, false, false, listener);
     }
 
     static void showBannerWithChain(
@@ -95,6 +97,21 @@ public final class BannerAdManager {
             boolean isPostCallPlacement,
             OnBannerLoadListener listener
     ) {
+        showBannerWithChain(activity, container, screenTag, chain, explicitSize, useAdaptive,
+                isPostCallPlacement, false, listener);
+    }
+
+    static void showBannerWithChain(
+            Activity activity,
+            FrameLayout container,
+            String screenTag,
+            List<Integer> chain,
+            AdSize explicitSize,
+            boolean useAdaptive,
+            boolean isPostCallPlacement,
+            boolean centerInParent,
+            OnBannerLoadListener listener
+    ) {
         if (!AdUtils.isActivityValid(activity) || container == null) {
             if (listener != null) {
                 listener.onAdFailed();
@@ -105,7 +122,28 @@ public final class BannerAdManager {
         container.removeAllViews();
 
         View wrapper = LayoutInflater.from(activity).inflate(R.layout.put_bannerad, container, false);
-        container.addView(wrapper);
+        FrameLayout.LayoutParams wrapperLp;
+        if (centerInParent) {
+            wrapperLp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.CENTER);
+            // MREC / banner fill in reels/big native — taller shimmer placeholder
+            View shimmerChild = wrapper.findViewById(R.id.shimmer_banner_container);
+            if (shimmerChild != null && explicitSize == AdSize.MEDIUM_RECTANGLE) {
+                ViewGroup.LayoutParams sp = shimmerChild.getLayoutParams();
+                if (sp != null) {
+                    sp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                    sp.height = (int) (250 * activity.getResources().getDisplayMetrics().density);
+                    shimmerChild.setLayoutParams(sp);
+                }
+            }
+        } else {
+            wrapperLp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        container.addView(wrapper, wrapperLp);
 
         ShimmerFrameLayout shimmer = wrapper.findViewById(R.id.shimmer_banner_container);
         FrameLayout bannerSlot = wrapper.findViewById(R.id.banner_ad_container);
