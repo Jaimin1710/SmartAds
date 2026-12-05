@@ -40,8 +40,10 @@ $config = [
         'qbackcnt' => 1,
         // AppOpen on pause→resume every Nth return; alternates onpauseappopen / onpauseappopen2
         'pausecnt' => 1,
+        // fullscreenontime=true → cooldown by fullscreentime (SECONDS). false → use intercnt/bcnt clicks.
         'fullscreenontime' => false,
         'fullscreentime' => 0,
+        // Loading dialog while fullscreen waterfall runs
         'showadDialog' => true,
         'timeshowad' => 2,
         'extraad' => false,

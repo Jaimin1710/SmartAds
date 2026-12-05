@@ -940,7 +940,7 @@ public final class NativeAdManager {
 
                 @Override
                 public void onAdImpression(TPAdInfo tpAdInfo) {
-                    AdAnalytics.logTradPlusImpression(appContext, tpAdInfo, "native");
+                    // Firebase/Meta: AdAnalytics GlobalImpressionManager only (no double entry)
                 }
 
                 @Override

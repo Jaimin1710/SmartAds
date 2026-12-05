@@ -174,7 +174,7 @@ public final class RewardedAdManager {
 
                 @Override
                 public void onAdImpression(TPAdInfo tpAdInfo) {
-                    AdAnalytics.logTradPlusImpression(appContext, tpAdInfo, "rewarded");
+                    // Firebase/Meta: AdAnalytics GlobalImpressionManager only (no double entry)
                 }
 
                 @Override

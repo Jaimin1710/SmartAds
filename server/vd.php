@@ -47,8 +47,10 @@ $config = [
         // AppOpen on app pause→resume: every Nth return (2 = 2nd, 4th…). Needs onresume=true
         // Alternates onpauseappopen ↔ onpauseappopen2 each load
         'pausecnt' => 2,
+        // fullscreenontime=true → cooldown by fullscreentime (SECONDS). false → use intercnt/bcnt clicks.
         'fullscreenontime' => false,
         'fullscreentime' => 0,
+        // Loading dialog while fullscreen waterfall runs
         'showadDialog' => true,
         'timeshowad' => 3,
         'extraad' => false,

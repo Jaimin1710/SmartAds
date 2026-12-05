@@ -221,7 +221,7 @@ public final class InterstitialAdManager {
 
                 @Override
                 public void onAdImpression(TPAdInfo tpAdInfo) {
-                    AdAnalytics.logTradPlusImpression(appContext, tpAdInfo, "interstitial");
+                    // Firebase/Meta: AdAnalytics GlobalImpressionManager only (no double entry)
                 }
 
                 @Override

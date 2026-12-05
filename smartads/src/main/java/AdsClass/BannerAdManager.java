@@ -365,7 +365,7 @@ public final class BannerAdManager {
 
                 @Override
                 public void onAdImpression(TPAdInfo tpAdInfo) {
-                    AdAnalytics.logTradPlusImpression(appContext, tpAdInfo, "banner");
+                    // Firebase/Meta: AdAnalytics GlobalImpressionManager only (no double entry)
                 }
 
                 @Override

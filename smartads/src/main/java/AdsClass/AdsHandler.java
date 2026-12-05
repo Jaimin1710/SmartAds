@@ -78,10 +78,12 @@ public final class AdsHandler {
     private static boolean shouldShowByGate(Context context, boolean isBack) {
         boolean timeMode = SessionManager.getBoolean(context, SessionManager.KEY_FULLSCREEN_ON_TIME, false);
         if (timeMode) {
-            long cooldownMs = SessionManager.getLong(context, SessionManager.KEY_FULLSCREEN_TIME, 0L);
-            if (cooldownMs <= 0L) {
+            // PHP fullscreentime is seconds (e.g. 30 = 30s cooldown between fullscreen ads)
+            long cooldownSec = SessionManager.getLong(context, SessionManager.KEY_FULLSCREEN_TIME, 0L);
+            if (cooldownSec <= 0L) {
                 return true;
             }
+            long cooldownMs = cooldownSec * 1000L;
             long now = SystemClock.elapsedRealtime();
             return (now - lastFullScreenAdTimeMs) >= cooldownMs;
         }
