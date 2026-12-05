@@ -12,9 +12,12 @@ import com.android.installreferrer.api.ReferrerDetails;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import AdsClass.SmartAdsConfig;
+
 /**
  * Fetches Google Play Install Referrer metadata ("utmdata") and marks "isinstall" = true
  * whenever traffic matches paid campaign markers ("gclid", "facebook", "fbclid", "instagram").
+ * Host can force a test string via {@link SmartAdsConfig#setUTMData(String)}.
  */
 public final class InstallReferrerHelper {
 
@@ -39,19 +42,34 @@ public final class InstallReferrerHelper {
             return;
         }
         final Context appContext = context.getApplicationContext();
+        final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+        // Force UTM from SmartAdsConfig.setUTMData("...") — skip Play referrer (API test).
+        if (SmartAdsConfig.getInstance().hasUtmDataOverride()) {
+            String utmData = SmartAdsConfig.getInstance().getUtmDataOverride();
+            boolean isCampaignInstall = isCampaignTraffic(utmData);
+            SessionManager.getEditor(appContext)
+                    .putString(SessionManager.PREF_UTM_DATA, utmData)
+                    .putBoolean(SessionManager.KEY_IS_INSTALL, isCampaignInstall)
+                    .putBoolean(SessionManager.KEY_REFERRER_CHECKED, true)
+                    .apply();
+            if (listener != null) {
+                mainHandler.post(() -> listener.onResolved(isCampaignInstall, utmData));
+            }
+            return;
+        }
 
         if (SessionManager.getBoolean(appContext, SessionManager.KEY_REFERRER_CHECKED, false)) {
             boolean cachedIsInstall = SessionManager.getBoolean(appContext, SessionManager.KEY_IS_INSTALL, false);
             String cachedUtm = SessionManager.getString(appContext, SessionManager.PREF_UTM_DATA, "");
             if (listener != null) {
-                new Handler(Looper.getMainLooper()).post(() ->
+                mainHandler.post(() ->
                         listener.onResolved(cachedIsInstall, cachedUtm));
             }
             return;
         }
 
         final AtomicBoolean completed = new AtomicBoolean(false);
-        final Handler mainHandler = new Handler(Looper.getMainLooper());
         final InstallReferrerClient referrerClient;
         try {
             referrerClient = InstallReferrerClient.newBuilder(appContext).build();

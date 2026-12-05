@@ -63,6 +63,19 @@ public class SmartAdsArchitectureTest {
     }
 
     @Test
+    public void setUTMData_nullClearsOverride_stringForcesCampaign() {
+        SmartAdsConfig.getInstance().setUTMData(null);
+        assertFalse(SmartAdsConfig.getInstance().hasUtmDataOverride());
+
+        SmartAdsConfig.getInstance().setUTMData("utm_source=google&gclid=TEST123");
+        assertTrue(SmartAdsConfig.getInstance().hasUtmDataOverride());
+        assertEquals("utm_source=google&gclid=TEST123", SmartAdsConfig.getInstance().getUtmDataOverride());
+
+        SmartAdsConfig.getInstance().setUTMData("");
+        assertFalse(SmartAdsConfig.getInstance().hasUtmDataOverride());
+    }
+
+    @Test
     public void apiClient_togglesEndpointByIsInstall() {
         SessionManager.putString(context, SessionManager.PREF_UTM_DATA, "gclid=abc 123");
         SessionManager.putBoolean(context, SessionManager.KEY_IS_INSTALL, false);

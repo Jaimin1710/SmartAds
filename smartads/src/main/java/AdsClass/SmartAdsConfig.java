@@ -33,6 +33,8 @@ public final class SmartAdsConfig {
     private volatile int splashLogoResId = 0;
     private volatile String appDisplayName = "";
     private volatile boolean debugLogging = false;
+    /** null = use Play Install Referrer; non-null = force this UTM for API test. */
+    private volatile String utmDataOverride = null;
     private volatile OnSplashInitializeComplete splashInitializeComplete;
     private final Set<Class<? extends Activity>> excludedAppOpenActivities =
             Collections.synchronizedSet(new HashSet<>());
@@ -183,6 +185,31 @@ public final class SmartAdsConfig {
 
     public boolean isDebugLogging() {
         return debugLogging;
+    }
+
+    /**
+     * Marketing / API test UTM override.
+     * <ul>
+     *   <li>{@code null} or empty → Play Install Referrer (default production path)</li>
+     *   <li>non-empty string → skip referrer; use this as {@code utmdata} and campaign detect</li>
+     * </ul>
+     * Example test: {@code setUTMData("utm_source=google&gclid=TEST123")}
+     */
+    public SmartAdsConfig setUTMData(String utmData) {
+        if (utmData == null || utmData.trim().isEmpty()) {
+            this.utmDataOverride = null;
+        } else {
+            this.utmDataOverride = utmData.trim();
+        }
+        return this;
+    }
+
+    public boolean hasUtmDataOverride() {
+        return utmDataOverride != null;
+    }
+
+    public String getUtmDataOverride() {
+        return utmDataOverride;
     }
 
     public SmartAdsConfig setOnSplashInitializeComplete(OnSplashInitializeComplete callback) {
