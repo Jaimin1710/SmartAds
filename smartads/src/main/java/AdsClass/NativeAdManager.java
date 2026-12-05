@@ -755,6 +755,90 @@ public final class NativeAdManager {
         }
     }
 
+    /**
+     * After TradPlus binds FB media into {@code tp_native_main_image}, FAN often injects an extra
+     * CTA button inside the media container (covers our bottom sheet). Hide those extras and
+     * force MediaView to fill the media region only.
+     */
+    private static void sanitizeTradPlusReelsLayout(ViewGroup root) {
+        if (root == null) {
+            return;
+        }
+        View bottom = root.findViewById(R.id.tp_reels_bottom_sheet);
+        if (bottom != null) {
+            bottom.bringToFront();
+            bottom.setElevation(24f);
+        }
+        View media = root.findViewById(R.id.tp_native_main_image);
+        if (media instanceof ViewGroup) {
+            pinMediaViewsAndHideInjectedCtas((ViewGroup) media);
+        }
+        Button ourCta = root.findViewById(R.id.tp_native_cta_btn);
+        if (ourCta != null) {
+            ourCta.bringToFront();
+            ourCta.setElevation(28f);
+        }
+    }
+
+    private static void pinMediaViewsAndHideInjectedCtas(ViewGroup mediaRoot) {
+        for (int i = 0; i < mediaRoot.getChildCount(); i++) {
+            View child = mediaRoot.getChildAt(i);
+            if (child == null) {
+                continue;
+            }
+            int id = child.getId();
+            if (id == R.id.tp_ad_choices_container || id == R.id.tp_native_ad_choice) {
+                continue;
+            }
+            if (id == R.id.tp_mopub_native_main_image || id == R.id.iv_tp_custom_ntv_img) {
+                ViewGroup.LayoutParams lp = child.getLayoutParams();
+                if (lp != null) {
+                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                    lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                    child.setLayoutParams(lp);
+                }
+                continue;
+            }
+            String cls = child.getClass().getName();
+            boolean isMediaSurface = cls.contains("MediaView")
+                    || cls.contains("media.Media")
+                    || cls.contains("TextureView")
+                    || cls.contains("Video");
+            if (isMediaSurface) {
+                ViewGroup.LayoutParams lp = child.getLayoutParams();
+                if (lp == null) {
+                    lp = new ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT);
+                } else {
+                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                    lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                }
+                child.setLayoutParams(lp);
+                child.setElevation(0f);
+                continue;
+            }
+            // FB injects Install CTA / labels inside media — hide so only our bottom CTA shows
+            if (child instanceof Button
+                    || child instanceof android.widget.Button
+                    || (child instanceof TextView && !(child instanceof ImageView))) {
+                CharSequence text = child instanceof TextView ? ((TextView) child).getText() : null;
+                if (child instanceof Button
+                        || (text != null && text.length() > 0
+                        && (String.valueOf(text).toLowerCase(java.util.Locale.US).contains("install")
+                        || String.valueOf(text).toLowerCase(java.util.Locale.US).contains("download")
+                        || String.valueOf(text).toLowerCase(java.util.Locale.US).contains("open")
+                        || String.valueOf(text).toLowerCase(java.util.Locale.US).contains("learn")))) {
+                    child.setVisibility(View.GONE);
+                    continue;
+                }
+            }
+            if (child instanceof ViewGroup) {
+                pinMediaViewsAndHideInjectedCtas((ViewGroup) child);
+            }
+        }
+    }
+
     private static boolean hasNativeIconDrawable(NativeAd nativeAd) {
         return nativeAd != null
                 && nativeAd.getIcon() != null
@@ -814,6 +898,11 @@ public final class NativeAdManager {
                     applyNativeServerColorsToTradPlus(activity, isBig, tpContainer);
                     // FB/TradPlus: same isntvimg gate as AdMob/AdX
                     applyNetworkCustomNativeImage(activity, tpContainer);
+                    if (useReelsLayout) {
+                        // FB MediaView often injects CTA asynchronously after bind — sanitize twice.
+                        tpContainer.post(() -> sanitizeTradPlusReelsLayout(tpContainer));
+                        tpContainer.postDelayed(() -> sanitizeTradPlusReelsLayout(tpContainer), 400);
+                    }
                     onSuccess.run();
                 }
 

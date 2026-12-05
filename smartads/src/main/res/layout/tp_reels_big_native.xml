@@ -1,15 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TradPlus / Facebook native — full-bleed reels page (same IDs as tp_big_native). -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+  TradPlus / Facebook reels native — VERTICAL stack (not overlay).
+  Media on top; icon/title/CTA below so FB MediaView cannot cover bottom controls.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tp_native_card_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0B0B0F">
+    android:background="#0B0B0F"
+    android:orientation="vertical">
 
+    <!-- Media region: weight=1 so it fills remaining space above bottom sheet -->
     <RelativeLayout
         android:id="@+id/tp_native_main_image"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="#141418">
 
         <ImageView
             android:id="@+id/tp_mopub_native_main_image"
@@ -26,19 +33,14 @@
             android:scaleType="centerCrop"
             android:visibility="gone" />
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="220dp"
-            android:layout_alignParentBottom="true"
-            android:background="@drawable/bg_full_native_scrim" />
-
         <FrameLayout
             android:id="@+id/tp_ad_choices_container"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_alignParentTop="true"
             android:layout_alignParentEnd="true"
-            android:layout_margin="8dp" />
+            android:layout_margin="8dp"
+            android:elevation="6dp" />
 
         <ImageView
             android:id="@+id/tp_native_ad_choice"
@@ -47,18 +49,22 @@
             android:layout_alignParentTop="true"
             android:layout_alignParentEnd="true"
             android:layout_margin="8dp"
-            android:contentDescription="@null" />
+            android:contentDescription="@null"
+            android:elevation="6dp" />
     </RelativeLayout>
 
+    <!-- Bottom conversion sheet — always below media (no z-fight) -->
     <LinearLayout
+        android:id="@+id/tp_reels_bottom_sheet"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
+        android:background="#0B0B0F"
+        android:elevation="12dp"
         android:orientation="vertical"
         android:paddingStart="16dp"
-        android:paddingTop="12dp"
+        android:paddingTop="14dp"
         android:paddingEnd="16dp"
-        android:paddingBottom="28dp">
+        android:paddingBottom="24dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -136,4 +142,4 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-</FrameLayout>
+</LinearLayout>
