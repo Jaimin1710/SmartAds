@@ -385,6 +385,8 @@ public final class ApiClient {
 
         // commit so Splash can read adsonsplash / unit IDs immediately after parse
         editor.commit();
+        // Soft update: mark pending when remote version ≠ installed (worker + splash API)
+        Helpers.SoftUpdateHelper.markPendingIfNeeded(context);
         // Publish/remove dynamic Uninstall shortcut immediately after server flag save
         UninstallShortcutHelper.apply(context);
         // Warm fullscreen pools + shared big/small native preload (not splash-only)

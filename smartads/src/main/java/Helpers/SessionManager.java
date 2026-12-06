@@ -39,6 +39,8 @@ public final class SessionManager {
     public static final String KEY_VERSION = "version";
     public static final String KEY_IS_ON_UPDATE = "isonupdate";
     public static final String KEY_UPDATE_LINK = "updatelink";
+    /** Set after worker/API parse when remote version ≠ app — SoftUpdate shows on next resume/splash. */
+    public static final String KEY_SOFT_UPDATE_PENDING = "soft_update_pending";
     public static final String KEY_PRIVACY = "privacy";
     public static final String KEY_WORKER_TIME = "workertime";
 

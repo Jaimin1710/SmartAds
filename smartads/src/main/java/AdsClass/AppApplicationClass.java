@@ -1,7 +1,9 @@
 package AdsClass;
 
+import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
@@ -20,6 +22,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import Helpers.AdUtils;
 import Helpers.InstallReferrerHelper;
 import Helpers.SessionManager;
+import Helpers.SoftUpdateHelper;
 import Helpers.UninstallShortcutHelper;
 
 /**
