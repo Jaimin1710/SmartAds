@@ -9,8 +9,10 @@ import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.text.TextUtils;
+import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
-import android.widget.Button;
+import android.widget.TextView;
 
 /**
  * Soft in-app update prompt from PHP:
@@ -77,37 +79,47 @@ public final class SoftUpdateHelper {
         String updateLink = SessionManager.getString(activity, SessionManager.KEY_UPDATE_LINK, "").trim();
         AdUtils.logD("SoftUpdate show dialog remote=" + remoteVersion
                 + " localName=" + localName + " localCode=" + localCode);
-        showSoftDialog(activity, updateLink, onContinue);
+        showSoftDialog(activity, remoteVersion, updateLink, onContinue);
     }
 
     private static boolean versionsMatch(String remote, String localName, long localCode) {
         if (remote.equalsIgnoreCase(localName)) {
             return true;
         }
-        if (remote.matches("\\d+") && remote.equals(String.valueOf(localCode))) {
-            return true;
-        }
-        return false;
+        return remote.matches("\\d+") && remote.equals(String.valueOf(localCode));
     }
 
-    private static void showSoftDialog(Activity activity, String updateLink, Runnable onContinue) {
+    private static void showSoftDialog(
+            Activity activity,
+            String remoteVersion,
+            String updateLink,
+            Runnable onContinue
+    ) {
         try {
             Dialog dialog = new Dialog(activity);
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
             dialog.setContentView(com.smartads.sdk.R.layout.dialog_soft_update);
             dialog.setCancelable(false);
-            if (dialog.getWindow() != null) {
-                dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+
+            Window window = dialog.getWindow();
+            if (window != null) {
+                window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                window.setDimAmount(0.72f);
             }
 
-            Button btnUpdate = dialog.findViewById(com.smartads.sdk.R.id.btn_soft_update);
-            Button btnContinue = dialog.findViewById(com.smartads.sdk.R.id.btn_soft_continue);
+            TextView tvVersion = dialog.findViewById(com.smartads.sdk.R.id.tv_soft_update_version);
+            if (tvVersion != null && !TextUtils.isEmpty(remoteVersion)) {
+                tvVersion.setVisibility(View.VISIBLE);
+                tvVersion.setText(activity.getString(
+                        com.smartads.sdk.R.string.sa_soft_update_version_fmt, remoteVersion));
+            }
+
+            View btnUpdate = dialog.findViewById(com.smartads.sdk.R.id.btn_soft_update);
+            View btnContinue = dialog.findViewById(com.smartads.sdk.R.id.btn_soft_continue);
 
             if (btnUpdate != null) {
-                btnUpdate.setOnClickListener(v -> {
-                    openUpdateLink(activity, updateLink);
-                    // Soft: stay on dialog so user can still Continue after store
-                });
+                btnUpdate.setOnClickListener(v -> openUpdateLink(activity, updateLink));
             }
             if (btnContinue != null) {
                 btnContinue.setOnClickListener(v -> {
