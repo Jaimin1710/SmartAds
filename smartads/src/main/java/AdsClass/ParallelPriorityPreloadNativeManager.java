@@ -66,8 +66,13 @@ public final class ParallelPriorityPreloadNativeManager extends ParallelAdLoader
             AdUtils.logD("Native preload skip: preloadnativeads + static native empty");
             return;
         }
+        ParallelPriorityPreloadNativeManager mgr = getInstance(app);
+        if (mgr.isPoolFull()) {
+            AdUtils.logD("Native preload skip: already loaded");
+            return;
+        }
         AdUtils.logD("Native preload start units=" + units.size());
-        getInstance(app).fillQueue();
+        mgr.fillQueue();
     }
 
     /**

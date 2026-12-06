@@ -61,8 +61,13 @@ public final class ParallelPriorityNativeManager extends ParallelAdLoaderBase<Na
             AdUtils.logD("FullNative preload skip: fullnativeads + admobnative empty");
             return;
         }
+        ParallelPriorityNativeManager mgr = getInstance(appContext);
+        if (mgr.isPoolFull()) {
+            AdUtils.logD("FullNative preload skip: already loaded");
+            return;
+        }
         AdUtils.logD("FullNative preload start units=" + units.size());
-        getInstance(appContext).fillQueue();
+        mgr.fillQueue();
     }
 
     /** Public for FullNativeScreen live-load path. */

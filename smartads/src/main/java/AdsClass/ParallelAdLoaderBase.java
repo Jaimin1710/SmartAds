@@ -60,6 +60,12 @@ public abstract class ParallelAdLoaderBase<T> {
         return DEFAULT_MAX_PARALLEL_LOADS;
     }
 
+    /** Non-expired ready ads already meet target — no new network loads. */
+    public synchronized boolean isPoolFull() {
+        purgeExpiredAdsLocked();
+        return readyQueue.size() >= getTargetReadyAds();
+    }
+
     public synchronized void fillQueue() {
         if (!AdUtils.isNetworkAvailable(appContext)) {
             return;

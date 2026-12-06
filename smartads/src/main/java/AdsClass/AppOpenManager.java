@@ -122,7 +122,11 @@ public final class AppOpenManager implements Application.ActivityLifecycleCallba
     }
 
     public void fetchAd() {
-        if (isAdAvailable() || isLoadingAd || !AdUtils.isNetworkAvailable(application)) {
+        if (isAdAvailable()) {
+            AdUtils.logD("AppOpen: already loaded — skip");
+            return;
+        }
+        if (isLoadingAd || !AdUtils.isNetworkAvailable(application)) {
             return;
         }
         if (!SessionManager.getBoolean(application, SessionManager.KEY_ON_RESUME, true)) {

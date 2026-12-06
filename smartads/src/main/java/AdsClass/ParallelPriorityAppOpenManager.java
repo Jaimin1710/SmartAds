@@ -61,8 +61,13 @@ public final class ParallelPriorityAppOpenManager extends ParallelAdLoaderBase<A
             AdUtils.logD("AppOpen preload skip: no units");
             return;
         }
+        ParallelPriorityAppOpenManager mgr = getInstance(app);
+        if (mgr.isPoolFull()) {
+            AdUtils.logD("AppOpen preload skip: already loaded");
+            return;
+        }
         AdUtils.logD("AppOpen preload start");
-        getInstance(app).fillQueue();
+        mgr.fillQueue();
     }
 
     static List<AdUnitEcpmItem> resolveUnits(Context context) {

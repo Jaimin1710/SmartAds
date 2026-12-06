@@ -62,8 +62,13 @@ public final class ParallelPriorityInterstitialManager extends ParallelAdLoaderB
             AdUtils.logD("Inter preload skip: no units");
             return;
         }
+        ParallelPriorityInterstitialManager mgr = getInstance(app);
+        if (mgr.isPoolFull()) {
+            AdUtils.logD("Inter preload skip: already loaded");
+            return;
+        }
         AdUtils.logD("Inter preload start");
-        getInstance(app).fillQueue();
+        mgr.fillQueue();
     }
 
     static List<AdUnitEcpmItem> resolveUnits(Context context) {
