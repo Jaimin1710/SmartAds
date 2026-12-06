@@ -124,8 +124,9 @@ public final class QurekaAdManager {
     }
 
     /**
-     * Evaluates extra-ad trigger rules ("extraad", "qintercnt", "qbackcnt", "extratime",
-     * "extraadstimer", "extraadsPriority", "iscustomtabextraads").
+     * Optional extra-ad helper (Custom Tab). Prefer host {@code ExtraAdOnScreen} for resume flow.
+     * Not folded into fullscreen intercnt/bcnt skips anymore.
+     * {@code qintercnt}/{@code qbackcnt}: show then skip N-1. {@code extraadstimer}: optional ms cooldown.
      */
     public static boolean tryShowExtraAd(Activity activity, boolean isBackAction, Runnable onComplete) {
         if (!AdUtils.isActivityValid(activity)
@@ -136,22 +137,25 @@ public final class QurekaAdManager {
         int threshold = isBackAction
                 ? SessionManager.getInt(activity, SessionManager.KEY_Q_BACK_CNT, 0)
                 : SessionManager.getInt(activity, SessionManager.KEY_Q_INTER_CNT, 0);
+        if (threshold <= 0) {
+            threshold = 1;
+        }
 
-        if (threshold > 0) {
-            int currentCount = isBackAction ? (++extraBackClicks) : (++extraForwardClicks);
-            if (currentCount % threshold != 0) {
+        if (isBackAction) {
+            if (extraBackClicks > 0) {
+                extraBackClicks--;
                 return false;
             }
-        } else {
-            long cooldownMs = SessionManager.getLong(activity, SessionManager.KEY_EXTRA_ADS_TIMER, 0L);
-            if (cooldownMs <= 0L) {
-                cooldownMs = SessionManager.getLong(activity, SessionManager.KEY_EXTRA_TIME, 0L);
-            }
-            if (cooldownMs > 0L) {
-                long now = SystemClock.elapsedRealtime();
-                if (now - lastExtraAdTimeMs < cooldownMs) {
-                    return false;
-                }
+        } else if (extraForwardClicks > 0) {
+            extraForwardClicks--;
+            return false;
+        }
+
+        long cooldownMs = SessionManager.getLong(activity, SessionManager.KEY_EXTRA_ADS_TIMER, 0L);
+        if (cooldownMs > 0L) {
+            long now = SystemClock.elapsedRealtime();
+            if (now - lastExtraAdTimeMs < cooldownMs) {
+                return false;
             }
         }
 
@@ -160,8 +164,14 @@ public final class QurekaAdManager {
             return false;
         }
 
+        // After successful open decision, apply N-1 skips
+        int skips = Math.max(0, threshold - 1);
+        if (isBackAction) {
+            extraBackClicks = skips;
+        } else {
+            extraForwardClicks = skips;
+        }
         lastExtraAdTimeMs = SystemClock.elapsedRealtime();
-        // Always Custom Tab (or default browser) — no in-app WebView
         if (!openUrlInCustomTab(activity, url, onComplete)) {
             return openInDefaultBrowser(activity, url, onComplete);
         }

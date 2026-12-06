@@ -55,14 +55,12 @@ public final class AdsHandler {
         }
 
         if (!shouldShowByGate(activity, isBack)) {
+            // Pure skip — do NOT fold extraad here (that was stealing intercnt/bcnt slots via qintercnt)
             AdUtils.logD("FullScreen gate skip isBack=" + isBack
                     + " forwardSkipsLeft=" + forwardSkipsLeft
                     + " backSkipsLeft=" + backSkipsLeft
                     + " intercnt=" + SessionManager.getInt(activity, SessionManager.KEY_INTER_CNT, 1)
                     + " bcnt=" + SessionManager.getInt(activity, SessionManager.KEY_B_CNT, 1));
-            if (QurekaAdManager.tryShowExtraAd(activity, isBack, onComplete)) {
-                return;
-            }
             runSafe(onComplete);
             return;
         }

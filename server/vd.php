@@ -44,6 +44,7 @@ $config = [
         // Fail/miss → next click retries (skips not applied until successful show).
         'intercnt' => 1,
         'bcnt' => 1,
+        // extraad screen-visit gate (host ExtraAdOnScreen): N = show, then skip N-1 visits
         'qintercnt' => 1,
         'qbackcnt' => 1,
         // AppOpen on app pause→resume: every Nth return (2 = 2nd, 4th…). Needs onresume=true
@@ -55,8 +56,9 @@ $config = [
         // Loading dialog while fullscreen waterfall runs
         'showadDialog' => true,
         'timeshowad' => 3,
+        // extraad: on Activity resume (not tied to intercnt skips). extratime = link count per hit
         'extraad' => false,
-        'extratime' => 0,
+        'extratime' => 1,
         'extraadstimer' => 0,
         'postcalltimer' => 12000,
         'closentv' => 0,
