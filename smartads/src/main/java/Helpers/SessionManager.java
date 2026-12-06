@@ -43,6 +43,8 @@ public final class SessionManager {
     public static final String KEY_SOFT_UPDATE_PENDING = "soft_update_pending";
     public static final String KEY_PRIVACY = "privacy";
     public static final String KEY_WORKER_TIME = "workertime";
+    /** Wall-clock millis when AdConfigWorker should next run (survives reopen; not reset on KEEP). */
+    public static final String KEY_WORKER_NEXT_AT = "worker_next_at";
 
     // Facebook SDK & Parallel Queue Config
     public static final String KEY_FB_ID = "fbid";
