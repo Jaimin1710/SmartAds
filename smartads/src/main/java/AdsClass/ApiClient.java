@@ -387,6 +387,8 @@ public final class ApiClient {
         editor.commit();
         // Soft update: mark pending when remote version ≠ installed (worker + splash API)
         Helpers.SoftUpdateHelper.markPendingIfNeeded(context);
+        // Re-arm worker with latest workertime (CLAMP if default 60 was set before API)
+        AdConfigWorker.scheduleNextSync(context, false);
         // Publish/remove dynamic Uninstall shortcut immediately after server flag save
         UninstallShortcutHelper.apply(context);
         // Warm fullscreen pools + shared big/small native preload (not splash-only)

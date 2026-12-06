@@ -84,11 +84,21 @@ public class AdConfigWorker extends Worker {
         ExistingWorkPolicy policy;
 
         if (!replaceExisting && nextAt > now) {
-            // Countdown already running — do not reset full interval
+            // Countdown already running — keep remaining, but never longer than current workertime
+            // (default 60 was often scheduled before splash API set workertime=1)
             delayMs = nextAt - now;
-            policy = ExistingWorkPolicy.KEEP;
-            AdUtils.logD("AdConfigWorker KEEP remainingSec=" + (delayMs / 1000)
-                    + " nextAt=" + nextAt);
+            if (delayMs > intervalMs) {
+                delayMs = intervalMs;
+                nextAt = now + intervalMs;
+                SessionManager.putLong(appContext, SessionManager.KEY_WORKER_NEXT_AT, nextAt);
+                policy = ExistingWorkPolicy.REPLACE;
+                AdUtils.logD("AdConfigWorker CLAMP delayMin=" + intervalMinutes
+                        + " nextAt=" + nextAt);
+            } else {
+                policy = ExistingWorkPolicy.KEEP;
+                AdUtils.logD("AdConfigWorker KEEP remainingSec=" + (delayMs / 1000)
+                        + " nextAt=" + nextAt);
+            }
         } else if (!replaceExisting && nextAt > 0L && nextAt <= now) {
             // Due while WM was late — fire ASAP, then doWork will schedule the next full window
             delayMs = 0L;
