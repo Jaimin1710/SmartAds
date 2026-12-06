@@ -89,57 +89,21 @@ public class SplashActivity extends AppCompatActivity {
 
         if (firstTimeDone && !splashAllTime) {
             AppApplicationClass.scheduleDeferredPostSplashInit(appContext);
-            // Still refresh when online so SoftUpdate sees worker/server version changes
-            refreshConfigThenContinue(() -> scheduleSplashInitializeComplete(true));
+            // No splash API — SoftUpdate uses stored prefs (worker keeps them fresh)
+            scheduleSplashInitializeComplete(true);
             return;
         }
 
         if (!firstTimeDone || !hasCache) {
+            // 1st launch / empty cache only → live API (also seeds workertime)
             configFromCache = false;
             initInstallReferrerAndFetchData();
         } else {
-            // Returning splash: refresh API (or use cache) before SoftUpdate
-            AdUtils.logD("Splash returning launch: refresh API then SoftUpdate");
-            refreshConfigThenContinue(this::InitDataAfter);
-        }
-    }
-
-    /** Live fetch so SoftUpdate uses latest {@code version}; cache fallback on fail/offline. */
-    private void refreshConfigThenContinue(Runnable then) {
-        final Context appContext = getApplicationContext();
-        if (!AdUtils.isNetworkAvailable(appContext)) {
+            // Returning splash: cache only. Background AdConfigWorker refreshes on workertime.
             configFromCache = true;
-            AdUtils.logD("Splash refresh skip: offline — cache SoftUpdate");
-            if (then != null) {
-                then.run();
-            }
-            return;
+            AdUtils.logD("Splash returning launch: cached config (no API) — SoftUpdate from stored version");
+            InitDataAfter();
         }
-        ApiClient.fetchServerDataAsync(appContext, new ApiClient.ApiCallback() {
-            @Override
-            public void onSuccess(JSONObject parsedConfig) {
-                if (!AdUtils.isActivityValid(SplashActivity.this)) {
-                    return;
-                }
-                configFromCache = false;
-                AdUtils.logD("Splash refresh OK — SoftUpdate will use new prefs");
-                if (then != null) {
-                    then.run();
-                }
-            }
-
-            @Override
-            public void onError(String errorMessage) {
-                if (!AdUtils.isActivityValid(SplashActivity.this)) {
-                    return;
-                }
-                configFromCache = true;
-                AdUtils.logD("Splash refresh fail — SoftUpdate uses existing prefs: " + errorMessage);
-                if (then != null) {
-                    then.run();
-                }
-            }
-        });
     }
 
     /**
