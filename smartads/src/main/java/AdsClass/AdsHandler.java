@@ -23,8 +23,10 @@ import Helpers.SessionManager;
  */
 public final class AdsHandler {
 
-    private static int forwardClickCount = 0;
-    private static int backClickCount = 0;
+    /** Clicks since last successful forward fullscreen show (intercnt). */
+    private static int forwardClicksSinceShow = 0;
+    /** Back presses since last successful back fullscreen show (bcnt). */
+    private static int backClicksSinceShow = 0;
     private static long lastFullScreenAdTimeMs = 0L;
     private static int rotationCursor = 0;
 
@@ -50,6 +52,11 @@ public final class AdsHandler {
         }
 
         if (!shouldShowByGate(activity, isBack)) {
+            AdUtils.logD("FullScreen gate skip isBack=" + isBack
+                    + " forwardSince=" + forwardClicksSinceShow
+                    + " backSince=" + backClicksSinceShow
+                    + " intercnt=" + SessionManager.getInt(activity, SessionManager.KEY_INTER_CNT, 1)
+                    + " bcnt=" + SessionManager.getInt(activity, SessionManager.KEY_B_CNT, 1));
             if (QurekaAdManager.tryShowExtraAd(activity, isBack, onComplete)) {
                 return;
             }
@@ -58,6 +65,8 @@ public final class AdsHandler {
         }
 
         if (!AdUtils.isNetworkAvailable(activity)) {
+            // Do not burn the click slot when offline — next click can retry
+            rollbackGateClick(isBack);
             runSafe(onComplete);
             return;
         }
@@ -69,12 +78,16 @@ public final class AdsHandler {
                 ? FullScreenLoadingDialog.showSafe(
                 activity, activity.getString(com.smartads.sdk.R.string.sa_ad_loading))
                 : null;
-        dispatchFullScreenPriorityList(activity, () -> {
+        dispatchFullScreenPriorityList(activity, isBack, () -> {
             FullScreenLoadingDialog.dismissSafe(dialog, activity);
             runSafe(onComplete);
         });
     }
 
+    /**
+     * {@code intercnt}/{@code bcnt}: show when clicks-since-last-successful-show &gt;= N.
+     * Counter resets only after a real show — failed waterfall keeps slot so next click retries.
+     */
     private static boolean shouldShowByGate(Context context, boolean isBack) {
         boolean timeMode = SessionManager.getBoolean(context, SessionManager.KEY_FULLSCREEN_ON_TIME, false);
         if (timeMode) {
@@ -94,8 +107,34 @@ public final class AdsHandler {
         if (interval <= 0) {
             interval = 1;
         }
-        int count = isBack ? (++backClickCount) : (++forwardClickCount);
-        return (count % interval) == 0;
+        if (isBack) {
+            backClicksSinceShow++;
+            AdUtils.logD("FullScreen bcnt gate count=" + backClicksSinceShow + "/" + interval);
+            return backClicksSinceShow >= interval;
+        }
+        forwardClicksSinceShow++;
+        AdUtils.logD("FullScreen intercnt gate count=" + forwardClicksSinceShow + "/" + interval);
+        return forwardClicksSinceShow >= interval;
+    }
+
+    private static void rollbackGateClick(boolean isBack) {
+        if (isBack) {
+            if (backClicksSinceShow > 0) {
+                backClicksSinceShow--;
+            }
+        } else if (forwardClicksSinceShow > 0) {
+            forwardClicksSinceShow--;
+        }
+    }
+
+    private static void markGateShown(boolean isBack) {
+        if (isBack) {
+            backClicksSinceShow = 0;
+        } else {
+            forwardClicksSinceShow = 0;
+        }
+        lastFullScreenAdTimeMs = SystemClock.elapsedRealtime();
+        AdUtils.logD("FullScreen gate RESET after show isBack=" + isBack);
     }
 
     /**
@@ -281,20 +320,31 @@ public final class AdsHandler {
      * Click N starts at priorities[N % size]; if that format fails, walk the rest of the
      * list (wrap) until one shows or every format in the list has failed.
      */
-    private static void dispatchFullScreenPriorityList(Activity activity, Runnable onComplete) {
+    private static void dispatchFullScreenPriorityList(
+            Activity activity,
+            boolean isBack,
+            Runnable onComplete
+    ) {
         if (!AdUtils.isActivityValid(activity)) {
             runSafe(onComplete);
             return;
         }
+        Runnable onShown = () -> {
+            markGateShown(isBack);
+            runSafe(onComplete);
+        };
+        Runnable onMiss = () -> {
+            // Keep clicks-since-show so next click retries (do not wait another full intercnt)
+            AdUtils.logD("FullScreen miss — gate NOT reset isBack=" + isBack
+                    + " forwardSince=" + forwardClicksSinceShow
+                    + " backSince=" + backClicksSinceShow);
+            runSafe(onComplete);
+        };
+
         List<Integer> priorities = SessionManager.getIntList(
                 activity, SessionManager.KEY_NEW_FULL_SCREEN_AD_PRIORITY);
         if (priorities.isEmpty()) {
-            showInterPreloadOrLive(activity, null,
-                    () -> {
-                        lastFullScreenAdTimeMs = SystemClock.elapsedRealtime();
-                        runSafe(onComplete);
-                    },
-                    onComplete);
+            showInterPreloadOrLive(activity, null, onShown, onMiss);
             return;
         }
 
@@ -303,11 +353,7 @@ public final class AdsHandler {
         AdUtils.logD("FullScreen rotate+fallback startIndex=" + startIndex
                 + " primary=" + priorities.get(startIndex) + " list=" + priorities);
 
-        Runnable done = () -> {
-            lastFullScreenAdTimeMs = SystemClock.elapsedRealtime();
-            runSafe(onComplete);
-        };
-        tryFullScreenFromOffset(activity, priorities, startIndex, 0, done);
+        tryFullScreenFromOffset(activity, priorities, startIndex, 0, onShown, onMiss);
     }
 
     /**
@@ -318,15 +364,16 @@ public final class AdsHandler {
             List<Integer> priorities,
             int startIndex,
             int offset,
-            Runnable done
+            Runnable onShown,
+            Runnable onMiss
     ) {
         if (!AdUtils.isActivityValid(activity)) {
-            runSafe(done);
+            runSafe(onMiss);
             return;
         }
         if (offset >= priorities.size()) {
             AdUtils.logD("FullScreen all formats failed → done");
-            runSafe(done);
+            runSafe(onMiss);
             return;
         }
         int index = (startIndex + offset) % priorities.size();
@@ -335,8 +382,9 @@ public final class AdsHandler {
         executePriorityCode(
                 activity,
                 code,
-                done,
-                () -> tryFullScreenFromOffset(activity, priorities, startIndex, offset + 1, done)
+                onShown,
+                () -> tryFullScreenFromOffset(
+                        activity, priorities, startIndex, offset + 1, onShown, onMiss)
         );
     }
 

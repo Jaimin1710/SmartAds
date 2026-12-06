@@ -39,7 +39,9 @@ $config = [
         'interonsplash' => true,
         'onback' => true,
         'onresume' => true,
-        // Gate: 1 = every click attempts ad (max show-rate). 2 = every 2nd click, etc.
+        // Gate (click mode when fullscreenontime=false):
+        // N = show after N forward/back actions since last SUCCESSFUL show.
+        // Fail/miss does NOT reset — next click retries. 1 = every action.
         'intercnt' => 1,
         'bcnt' => 1,
         'qintercnt' => 1,
