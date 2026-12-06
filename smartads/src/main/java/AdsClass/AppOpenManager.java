@@ -80,11 +80,16 @@ public final class AppOpenManager implements Application.ActivityLifecycleCallba
         return instance;
     }
 
-    /** Call after PHP config apply so pause units are ready. */
+    /** Call after PHP config apply so pause units are ready. AdMob load = main thread only. */
     public static void preloadAfterConfig(Context context) {
         AppOpenManager mgr = getInstance(context);
-        if (mgr != null) {
+        if (mgr == null) {
+            return;
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
             mgr.fetchAd();
+        } else {
+            new Handler(Looper.getMainLooper()).post(mgr::fetchAd);
         }
     }
 
