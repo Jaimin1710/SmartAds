@@ -19,8 +19,10 @@ import Helpers.AdUtils;
 import Helpers.SessionManager;
 
 /**
- * Background WorkManager task refreshing remote ad configuration and rescheduling itself
- * every "workertime" minutes while requiring an active network connection.
+ * Background WorkManager task refreshing remote ad configuration every {@code workertime} minutes.
+ * <p>
+ * Important: cold-start / splash must {@link ExistingWorkPolicy#KEEP} so reopening the app does
+ * not reset the countdown (that previously prevented the worker from ever firing).
  */
 public class AdConfigWorker extends Worker {
 
@@ -35,17 +37,25 @@ public class AdConfigWorker extends Worker {
     @Override
     public Result doWork() {
         Context appContext = getApplicationContext();
+        AdUtils.logD("AdConfigWorker running — fetching remote config");
         JSONObject parsed = ApiClient.fetchServerDataSync(appContext);
         if (parsed != null) {
             AppApplicationClass.initFacebookSdkFromCachedJson(appContext);
-            AdUtils.logD("AdConfigWorker refreshed remote config successfully");
+            String ver = SessionManager.getString(appContext, SessionManager.KEY_VERSION, "");
+            AdUtils.logD("AdConfigWorker OK — version=" + ver);
+        } else {
+            AdUtils.logD("AdConfigWorker fetch/parse failed — will retry");
         }
-        // Always reschedule next run according to latest "workertime" minutes
-        scheduleNextSync(appContext, false);
+        // Next interval from latest workertime (REPLACE only after a run completes)
+        scheduleNextSync(appContext, true);
         return parsed != null ? Result.success() : Result.retry();
     }
 
-    public static void scheduleNextSync(Context context, boolean initialTrigger) {
+    /**
+     * @param replaceExisting {@code true} after worker finished (schedule next window);
+     *                        {@code false} on app/splash start — KEEP existing countdown
+     */
+    public static void scheduleNextSync(Context context, boolean replaceExisting) {
         if (context == null) {
             return;
         }
@@ -59,16 +69,23 @@ public class AdConfigWorker extends Worker {
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build();
 
-        OneTimeWorkRequest.Builder requestBuilder = new OneTimeWorkRequest.Builder(AdConfigWorker.class)
+        OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(AdConfigWorker.class)
                 .setConstraints(constraints)
-                .setInitialDelay(intervalMinutes, TimeUnit.MINUTES);
+                .setInitialDelay(intervalMinutes, TimeUnit.MINUTES)
+                .build();
+
+        ExistingWorkPolicy policy = replaceExisting
+                ? ExistingWorkPolicy.REPLACE
+                : ExistingWorkPolicy.KEEP;
 
         try {
             WorkManager.getInstance(appContext).enqueueUniqueWork(
                     UNIQUE_WORK_NAME,
-                    ExistingWorkPolicy.REPLACE,
-                    requestBuilder.build()
+                    policy,
+                    request
             );
+            AdUtils.logD("AdConfigWorker schedule delayMin=" + intervalMinutes
+                    + " policy=" + policy);
         } catch (Exception e) {
             AdUtils.logE("Failed to schedule AdConfigWorker", e);
         }

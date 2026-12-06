@@ -250,6 +250,7 @@ public class SplashActivity extends AppCompatActivity {
         Context appContext = getApplicationContext();
         AppApplicationClass.initCoreManagers(appContext);
         AppApplicationClass.initFacebookSdkFromCachedJson(appContext);
+        // KEEP — do not reset worker countdown on every splash/cache open
         AdConfigWorker.scheduleNextSync(appContext, false);
         FullScreenAdPreloader.preloadAll(appContext);
         CheckAndShow();

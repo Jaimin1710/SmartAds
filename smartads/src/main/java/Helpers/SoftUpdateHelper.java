@@ -144,10 +144,29 @@ public final class SoftUpdateHelper {
     }
 
     private static boolean versionsMatch(String remote, String localName, long localCode) {
+        if (TextUtils.isEmpty(remote)) {
+            return true;
+        }
         if (remote.equalsIgnoreCase(localName)) {
             return true;
         }
+        // 1.0.0 ↔ 1.0 ↔ 1
+        if (normalizeVersion(remote).equalsIgnoreCase(normalizeVersion(localName))) {
+            return true;
+        }
         return remote.matches("\\d+") && remote.equals(String.valueOf(localCode));
+    }
+
+    /** Strip trailing {@code .0} so PHP {@code 1.0.0} matches app {@code 1.0}. */
+    private static String normalizeVersion(String version) {
+        if (version == null) {
+            return "";
+        }
+        String s = version.trim();
+        while (s.endsWith(".0")) {
+            s = s.substring(0, s.length() - 2);
+        }
+        return s;
     }
 
     private static LocalVersion readLocalVersion(Context context) {

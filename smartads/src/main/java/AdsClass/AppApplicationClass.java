@@ -132,7 +132,8 @@ public class AppApplicationClass extends Application {
             initFacebookSdkFromCachedJson(appContext);
             AppOpenManager.getInstance(appContext);
             AdAnalytics.initGlobalTradPlusListener(appContext);
-            AdConfigWorker.scheduleNextSync(appContext, true);
+            // KEEP on process start — REPLACE only after a worker run finishes
+            AdConfigWorker.scheduleNextSync(appContext, false);
         }
     }
 
