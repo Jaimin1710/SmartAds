@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_dialog_rounded"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <TextView
+        android:id="@+id/tv_soft_update_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/sa_soft_update_title"
+        android:textColor="@color/sa_ad_headline"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tv_soft_update_msg"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center"
+        android:text="@string/sa_soft_update_message"
+        android:textColor="@color/sa_ad_body"
+        android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/btn_soft_update"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="20dp"
+        android:backgroundTint="@color/sa_ad_btn_bg"
+        android:text="@string/sa_soft_update_btn"
+        android:textAllCaps="false"
+        android:textColor="@color/sa_ad_btn_text" />
+
+    <Button
+        android:id="@+id/btn_soft_continue"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="10dp"
+        android:backgroundTint="#E5E7EB"
+        android:text="@string/sa_soft_update_continue"
+        android:textAllCaps="false"
+        android:textColor="#111827" />
+
+</LinearLayout>

@@ -20,9 +20,11 @@ $config = [
         // true = publish dynamic "Uninstall" shortcut → UninstallSplashActivity chain
         // false = delete shortcut id shortcut_uninstall only (other shortcuts untouched)
         'uninstall_shortcut' => true,
+        // Soft update (splash): isonupdate=true → skip check. false → compare to app versionName
+        // (or versionCode if this value is digits-only). Mismatch → soft dialog (Update / Continue).
         'version' => '1.0.0',
         'isonupdate' => false,
-        'updatelink' => '',
+        'updatelink' => 'https://play.google.com/store/apps/details?id=com.anyhd.videodownloader',
         'privacy' => 'https://your-privacy-policy-link.com',
         'workertime' => 60,
 

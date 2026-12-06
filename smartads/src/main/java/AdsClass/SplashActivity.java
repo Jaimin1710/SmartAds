@@ -293,6 +293,14 @@ public class SplashActivity extends AppCompatActivity {
         if (!AdUtils.isActivityValid(this)) {
             return;
         }
+        // Soft update gate before host navigation (isonupdate=false + version mismatch)
+        Helpers.SoftUpdateHelper.checkAndPrompt(this, () -> handOffAfterSplash(fromCache));
+    }
+
+    private void handOffAfterSplash(boolean fromCache) {
+        if (!AdUtils.isActivityValid(this)) {
+            return;
+        }
         SmartAdsConfig.OnSplashInitializeComplete cb =
                 SmartAdsConfig.getInstance().getOnSplashInitializeComplete();
         if (cb != null) {

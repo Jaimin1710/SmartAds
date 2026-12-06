@@ -9,6 +9,10 @@
     <string name="sa_splash_loading">Loading…</string>
     <string name="sa_sponsored">Sponsored</string>
     <string name="sa_close">Close</string>
+    <string name="sa_soft_update_title">New version available</string>
+    <string name="sa_soft_update_message">A newer version of this app is available. Please update for the best experience.</string>
+    <string name="sa_soft_update_btn">Update</string>
+    <string name="sa_soft_update_continue">Continue without update</string>
 
     <!-- Uninstall shortcut + flow (match ContactsNewDesign screens) -->
     <string name="sa_shortcut_uninstall">Uninstall</string>
