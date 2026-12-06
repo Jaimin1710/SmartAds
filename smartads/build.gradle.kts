@@ -47,7 +47,7 @@ android {
 }
 
 group = "com.github.Jaimin1710"
-version = "1.3.8"
+version = "1.3.9"
 
 afterEvaluate {
     publishing {
@@ -56,7 +56,7 @@ afterEvaluate {
                 from(components["release"])
                 groupId = "com.github.Jaimin1710"
                 artifactId = "smartads"
-                version = "1.3.8"
+                version = "1.3.9"
             }
         }
     }

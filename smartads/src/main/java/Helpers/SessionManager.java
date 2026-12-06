@@ -158,7 +158,49 @@ public final class SessionManager {
     public static final String KEY_SMALLNATIVE_HEADLINE_COLOR = "smallnative_headlinecolor";
     public static final String KEY_SMALLNATIVE_BODY_COLOR = "smallnative_bodylinecolor";
 
+    // Dark-mode native styling (used when SmartAdsConfig.isHaveDarkMode() + night UI)
+    public static final String KEY_BIGNATIVE_BG_COLOR_DARK = "bignative_backgroundcolor_dark";
+    public static final String KEY_BIGNATIVE_BTN_COLOR_DARK = "bignative_btncolor_dark";
+    public static final String KEY_BIGNATIVE_BTN_TEXT_COLOR_DARK = "bignative_btntextcolor_dark";
+    public static final String KEY_BIGNATIVE_HEADLINE_COLOR_DARK = "bignative_headlinecolor_dark";
+    public static final String KEY_BIGNATIVE_BODY_COLOR_DARK = "bignative_bodylinecolor_dark";
+    public static final String KEY_SMALLNATIVE_BG_COLOR_DARK = "smallnative_backgroundcolor_dark";
+    public static final String KEY_SMALLNATIVE_BTN_COLOR_DARK = "smallnative_btncolor_dark";
+    public static final String KEY_SMALLNATIVE_BTN_TEXT_COLOR_DARK = "smallnative_btntextcolor_dark";
+    public static final String KEY_SMALLNATIVE_HEADLINE_COLOR_DARK = "smallnative_headlinecolor_dark";
+    public static final String KEY_SMALLNATIVE_BODY_COLOR_DARK = "smallnative_bodylinecolor_dark";
+
     private SessionManager() {
+    }
+
+    /**
+     * Native color from PHP: light keys by default; if {@code setHaveDarkMode(true)} and UI is night,
+     * prefer {@code lightKey + "_dark"} when non-empty, else fall back to light.
+     */
+    public static String getNativeThemeColor(Context context, String lightKey, String defaultHex) {
+        if (context == null || TextUtils.isEmpty(lightKey)) {
+            return defaultHex != null ? defaultHex : "";
+        }
+        if (AdsClass.SmartAdsConfig.getInstance().isHaveDarkMode() && isNightModeUi(context)) {
+            String darkVal = getString(context, lightKey + "_dark", "");
+            if (!TextUtils.isEmpty(darkVal)) {
+                return darkVal;
+            }
+        }
+        String lightVal = getString(context, lightKey, "");
+        if (!TextUtils.isEmpty(lightVal)) {
+            return lightVal;
+        }
+        return defaultHex != null ? defaultHex : "";
+    }
+
+    public static boolean isNightModeUi(Context context) {
+        if (context == null) {
+            return false;
+        }
+        int night = context.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        return night == android.content.res.Configuration.UI_MODE_NIGHT_YES;
     }
 
     public static SharedPreferences getPrefs(Context context) {

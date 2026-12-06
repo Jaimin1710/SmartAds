@@ -348,7 +348,17 @@ public final class ApiClient {
                 SessionManager.KEY_SMALLNATIVE_BTN_COLOR,
                 SessionManager.KEY_SMALLNATIVE_BTN_TEXT_COLOR,
                 SessionManager.KEY_SMALLNATIVE_HEADLINE_COLOR,
-                SessionManager.KEY_SMALLNATIVE_BODY_COLOR
+                SessionManager.KEY_SMALLNATIVE_BODY_COLOR,
+                SessionManager.KEY_BIGNATIVE_BG_COLOR_DARK,
+                SessionManager.KEY_BIGNATIVE_BTN_COLOR_DARK,
+                SessionManager.KEY_BIGNATIVE_BTN_TEXT_COLOR_DARK,
+                SessionManager.KEY_BIGNATIVE_HEADLINE_COLOR_DARK,
+                SessionManager.KEY_BIGNATIVE_BODY_COLOR_DARK,
+                SessionManager.KEY_SMALLNATIVE_BG_COLOR_DARK,
+                SessionManager.KEY_SMALLNATIVE_BTN_COLOR_DARK,
+                SessionManager.KEY_SMALLNATIVE_BTN_TEXT_COLOR_DARK,
+                SessionManager.KEY_SMALLNATIVE_HEADLINE_COLOR_DARK,
+                SessionManager.KEY_SMALLNATIVE_BODY_COLOR_DARK
         };
         for (String colorKey : colorKeys) {
             putStringIfPresent(json, editor, colorKey, colorKey);

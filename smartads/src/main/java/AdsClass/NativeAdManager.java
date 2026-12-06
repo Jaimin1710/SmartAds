@@ -1140,7 +1140,7 @@ public final class NativeAdManager {
                 : SessionManager.KEY_SMALLNATIVE_HEADLINE_COLOR;
         String bodyKey = isBig ? SessionManager.KEY_BIGNATIVE_BODY_COLOR : SessionManager.KEY_SMALLNATIVE_BODY_COLOR;
 
-        String bgHex = SessionManager.getString(context, bgKey, "");
+        String bgHex = SessionManager.getNativeThemeColor(context, bgKey, "");
         if (bgView != null && !TextUtils.isEmpty(bgHex)) {
             int color = AdUtils.parseColorSafe(bgHex, Color.WHITE);
             GradientDrawable cardBg = new GradientDrawable();
@@ -1151,23 +1151,23 @@ public final class NativeAdManager {
             bgView.setBackground(cardBg);
         }
 
-        String btnHex = SessionManager.getString(context, btnKey, "");
+        String btnHex = SessionManager.getNativeThemeColor(context, btnKey, "");
         if (ctaButton != null && !TextUtils.isEmpty(btnHex)) {
             int btnColor = AdUtils.parseColorSafe(btnHex, Color.parseColor("#1A73E8"));
             ViewCompat.setBackgroundTintList(ctaButton, ColorStateList.valueOf(btnColor));
         }
 
-        String btnTxtHex = SessionManager.getString(context, btnTxtKey, "");
+        String btnTxtHex = SessionManager.getNativeThemeColor(context, btnTxtKey, "");
         if (ctaButton != null && !TextUtils.isEmpty(btnTxtHex)) {
             ctaButton.setTextColor(AdUtils.parseColorSafe(btnTxtHex, Color.WHITE));
         }
 
-        String headHex = SessionManager.getString(context, headKey, "");
+        String headHex = SessionManager.getNativeThemeColor(context, headKey, "");
         if (headlineView != null && !TextUtils.isEmpty(headHex)) {
             headlineView.setTextColor(AdUtils.parseColorSafe(headHex, Color.BLACK));
         }
 
-        String bodyHex = SessionManager.getString(context, bodyKey, "");
+        String bodyHex = SessionManager.getNativeThemeColor(context, bodyKey, "");
         if (bodyView != null && !TextUtils.isEmpty(bodyHex)) {
             bodyView.setTextColor(AdUtils.parseColorSafe(bodyHex, Color.DKGRAY));
         }

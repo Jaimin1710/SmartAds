@@ -186,6 +186,7 @@ $config = [
         'postcall_fb_bignative' => 'YOUR_TRADPLUS_NATIVE_UNIT',
 
         // ===== Native colors =====
+        // Light theme native colors (default). Used always when setHaveDarkMode(false).
         'bignative_backgroundcolor' => '#FFFFFF',
         'bignative_btncolor' => '#1A73E8',
         'bignative_btntextcolor' => '#FFFFFF',
@@ -196,6 +197,17 @@ $config = [
         'smallnative_btntextcolor' => '#FFFFFF',
         'smallnative_headlinecolor' => '#212121',
         'smallnative_bodylinecolor' => '#757575',
+        // Dark theme (*_dark) — used only if host setHaveDarkMode(true) + night UI on
+        'bignative_backgroundcolor_dark' => '#121212',
+        'bignative_btncolor_dark' => '#8AB4F8',
+        'bignative_btntextcolor_dark' => '#000000',
+        'bignative_headlinecolor_dark' => '#FFFFFF',
+        'bignative_bodylinecolor_dark' => '#B0B0B0',
+        'smallnative_backgroundcolor_dark' => '#1E1E1E',
+        'smallnative_btncolor_dark' => '#8AB4F8',
+        'smallnative_btntextcolor_dark' => '#000000',
+        'smallnative_headlinecolor_dark' => '#FFFFFF',
+        'smallnative_bodylinecolor_dark' => '#B0B0B0',
         // Screen-tag keys (showbanner*, need_inline_*, bignative_*, *_home, …) = host-app PHP only — not here.
     ]
 ];

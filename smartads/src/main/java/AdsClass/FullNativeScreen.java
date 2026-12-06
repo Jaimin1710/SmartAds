@@ -268,19 +268,19 @@ public class FullNativeScreen extends AppCompatActivity {
             Button ctaButton
     ) {
         int bg = AdUtils.parseColorSafe(
-                SessionManager.getString(this, SessionManager.KEY_BIGNATIVE_BG_COLOR, "#FFFFFF"),
+                SessionManager.getNativeThemeColor(this, SessionManager.KEY_BIGNATIVE_BG_COLOR, "#FFFFFF"),
                 Color.WHITE);
         int btn = AdUtils.parseColorSafe(
-                SessionManager.getString(this, SessionManager.KEY_BIGNATIVE_BTN_COLOR, "#1A73E8"),
+                SessionManager.getNativeThemeColor(this, SessionManager.KEY_BIGNATIVE_BTN_COLOR, "#1A73E8"),
                 Color.parseColor("#1A73E8"));
         int btnTxt = AdUtils.parseColorSafe(
-                SessionManager.getString(this, SessionManager.KEY_BIGNATIVE_BTN_TEXT_COLOR, "#FFFFFF"),
+                SessionManager.getNativeThemeColor(this, SessionManager.KEY_BIGNATIVE_BTN_TEXT_COLOR, "#FFFFFF"),
                 Color.WHITE);
         int head = AdUtils.parseColorSafe(
-                SessionManager.getString(this, SessionManager.KEY_BIGNATIVE_HEADLINE_COLOR, "#212121"),
+                SessionManager.getNativeThemeColor(this, SessionManager.KEY_BIGNATIVE_HEADLINE_COLOR, "#212121"),
                 Color.parseColor("#212121"));
         int body = AdUtils.parseColorSafe(
-                SessionManager.getString(this, SessionManager.KEY_BIGNATIVE_BODY_COLOR, "#757575"),
+                SessionManager.getNativeThemeColor(this, SessionManager.KEY_BIGNATIVE_BODY_COLOR, "#757575"),
                 Color.parseColor("#757575"));
 
         // Immersive: keep media stage dark; apply API colors on sheet + CTA only

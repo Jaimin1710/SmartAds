@@ -39,6 +39,11 @@ public final class SmartAdsConfig {
     private volatile boolean onCheckDeveloper = false;
     /** App-side: true → if VPN connected, force organic API. Not from PHP. */
     private volatile boolean onCheckVPNConnected = false;
+    /**
+     * App-side: true → host has light/dark UI; native ads use PHP {@code *_dark} color keys
+     * when night mode is on. false → always light PHP color keys.
+     */
+    private volatile boolean haveDarkMode = false;
     private volatile OnSplashInitializeComplete splashInitializeComplete;
     private final Set<Class<? extends Activity>> excludedAppOpenActivities =
             Collections.synchronizedSet(new HashSet<>());
@@ -240,6 +245,19 @@ public final class SmartAdsConfig {
 
     public boolean isOnCheckVPNConnected() {
         return onCheckVPNConnected;
+    }
+
+    /**
+     * App-only (not PHP). {@code true} when the host app supports light + dark themes —
+     * native big/small ads then pick PHP light keys or {@code *_dark} keys from current UI mode.
+     */
+    public SmartAdsConfig setHaveDarkMode(boolean haveDarkMode) {
+        this.haveDarkMode = haveDarkMode;
+        return this;
+    }
+
+    public boolean isHaveDarkMode() {
+        return haveDarkMode;
     }
 
     public SmartAdsConfig setOnSplashInitializeComplete(OnSplashInitializeComplete callback) {

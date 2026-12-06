@@ -164,6 +164,16 @@ $config = [
         'smallnative_btntextcolor' => '#FFFFFF',
         'smallnative_headlinecolor' => '#212121',
         'smallnative_bodylinecolor' => '#757575',
+        'bignative_backgroundcolor_dark' => '#121212',
+        'bignative_btncolor_dark' => '#8AB4F8',
+        'bignative_btntextcolor_dark' => '#000000',
+        'bignative_headlinecolor_dark' => '#FFFFFF',
+        'bignative_bodylinecolor_dark' => '#B0B0B0',
+        'smallnative_backgroundcolor_dark' => '#1E1E1E',
+        'smallnative_btncolor_dark' => '#8AB4F8',
+        'smallnative_btntextcolor_dark' => '#000000',
+        'smallnative_headlinecolor_dark' => '#FFFFFF',
+        'smallnative_bodylinecolor_dark' => '#B0B0B0',
     ]
 ];
 
