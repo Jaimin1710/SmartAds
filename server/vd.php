@@ -40,8 +40,8 @@ $config = [
         'onback' => true,
         'onresume' => true,
         // Gate (click mode when fullscreenontime=false):
-        // N = show after N forward/back actions since last SUCCESSFUL show.
-        // Fail/miss does NOT reset — next click retries. 1 = every action.
+        // N = show 1, then skip (N-1), repeat. 1=every, 2=show/skip/show/skip, 5=show+4 skips.
+        // Fail/miss → next click retries (skips not applied until successful show).
         'intercnt' => 1,
         'bcnt' => 1,
         'qintercnt' => 1,

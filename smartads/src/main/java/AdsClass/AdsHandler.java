@@ -23,10 +23,13 @@ import Helpers.SessionManager;
  */
 public final class AdsHandler {
 
-    /** Clicks since last successful forward fullscreen show (intercnt). */
-    private static int forwardClicksSinceShow = 0;
-    /** Back presses since last successful back fullscreen show (bcnt). */
-    private static int backClicksSinceShow = 0;
+    /**
+     * Skips left before next forward show ({@code intercnt}).
+     * 0 = show this click. After successful show → set to N-1 (e.g. N=2 → show, skip, show…).
+     */
+    private static int forwardSkipsLeft = 0;
+    /** Same for back ({@code bcnt}). */
+    private static int backSkipsLeft = 0;
     private static long lastFullScreenAdTimeMs = 0L;
     private static int rotationCursor = 0;
 
@@ -53,8 +56,8 @@ public final class AdsHandler {
 
         if (!shouldShowByGate(activity, isBack)) {
             AdUtils.logD("FullScreen gate skip isBack=" + isBack
-                    + " forwardSince=" + forwardClicksSinceShow
-                    + " backSince=" + backClicksSinceShow
+                    + " forwardSkipsLeft=" + forwardSkipsLeft
+                    + " backSkipsLeft=" + backSkipsLeft
                     + " intercnt=" + SessionManager.getInt(activity, SessionManager.KEY_INTER_CNT, 1)
                     + " bcnt=" + SessionManager.getInt(activity, SessionManager.KEY_B_CNT, 1));
             if (QurekaAdManager.tryShowExtraAd(activity, isBack, onComplete)) {
@@ -65,8 +68,7 @@ public final class AdsHandler {
         }
 
         if (!AdUtils.isNetworkAvailable(activity)) {
-            // Do not burn the click slot when offline — next click can retry
-            rollbackGateClick(isBack);
+            // Keep skipsLeft=0 so next click retries show
             runSafe(onComplete);
             return;
         }
@@ -85,8 +87,10 @@ public final class AdsHandler {
     }
 
     /**
-     * {@code intercnt}/{@code bcnt}: show when clicks-since-last-successful-show &gt;= N.
-     * Counter resets only after a real show — failed waterfall keeps slot so next click retries.
+     * {@code intercnt}/{@code bcnt} = cycle length N:
+     * show → skip (N-1) → show → skip (N-1)…
+     * Example N=2: ad, skip, ad, skip. N=1: every click. N=5: ad then 4 skips.
+     * Fail/miss keeps skipsLeft=0 so next click retries (no full cycle burn).
      */
     private static boolean shouldShowByGate(Context context, boolean isBack) {
         boolean timeMode = SessionManager.getBoolean(context, SessionManager.KEY_FULLSCREEN_ON_TIME, false);
@@ -100,7 +104,6 @@ public final class AdsHandler {
             long now = SystemClock.elapsedRealtime();
             return (now - lastFullScreenAdTimeMs) >= cooldownMs;
         }
-        // intercnt/bcnt: <=0 treated as 1 → every click attempts an ad (max show rate)
         int interval = isBack
                 ? SessionManager.getInt(context, SessionManager.KEY_B_CNT, 1)
                 : SessionManager.getInt(context, SessionManager.KEY_INTER_CNT, 1);
@@ -108,33 +111,39 @@ public final class AdsHandler {
             interval = 1;
         }
         if (isBack) {
-            backClicksSinceShow++;
-            AdUtils.logD("FullScreen bcnt gate count=" + backClicksSinceShow + "/" + interval);
-            return backClicksSinceShow >= interval;
-        }
-        forwardClicksSinceShow++;
-        AdUtils.logD("FullScreen intercnt gate count=" + forwardClicksSinceShow + "/" + interval);
-        return forwardClicksSinceShow >= interval;
-    }
-
-    private static void rollbackGateClick(boolean isBack) {
-        if (isBack) {
-            if (backClicksSinceShow > 0) {
-                backClicksSinceShow--;
+            if (backSkipsLeft > 0) {
+                backSkipsLeft--;
+                AdUtils.logD("FullScreen bcnt SKIP left=" + backSkipsLeft + " N=" + interval);
+                return false;
             }
-        } else if (forwardClicksSinceShow > 0) {
-            forwardClicksSinceShow--;
+            AdUtils.logD("FullScreen bcnt SHOW slot N=" + interval);
+            return true;
         }
+        if (forwardSkipsLeft > 0) {
+            forwardSkipsLeft--;
+            AdUtils.logD("FullScreen intercnt SKIP left=" + forwardSkipsLeft + " N=" + interval);
+            return false;
+        }
+        AdUtils.logD("FullScreen intercnt SHOW slot N=" + interval);
+        return true;
     }
 
-    private static void markGateShown(boolean isBack) {
+    private static void markGateShown(Context context, boolean isBack) {
+        int interval = isBack
+                ? SessionManager.getInt(context, SessionManager.KEY_B_CNT, 1)
+                : SessionManager.getInt(context, SessionManager.KEY_INTER_CNT, 1);
+        if (interval <= 0) {
+            interval = 1;
+        }
+        int skips = Math.max(0, interval - 1);
         if (isBack) {
-            backClicksSinceShow = 0;
+            backSkipsLeft = skips;
         } else {
-            forwardClicksSinceShow = 0;
+            forwardSkipsLeft = skips;
         }
         lastFullScreenAdTimeMs = SystemClock.elapsedRealtime();
-        AdUtils.logD("FullScreen gate RESET after show isBack=" + isBack);
+        AdUtils.logD("FullScreen gate after show isBack=" + isBack
+                + " nextSkips=" + skips + " N=" + interval);
     }
 
     /**
@@ -330,14 +339,14 @@ public final class AdsHandler {
             return;
         }
         Runnable onShown = () -> {
-            markGateShown(isBack);
+            markGateShown(activity, isBack);
             runSafe(onComplete);
         };
         Runnable onMiss = () -> {
-            // Keep clicks-since-show so next click retries (do not wait another full intercnt)
-            AdUtils.logD("FullScreen miss — gate NOT reset isBack=" + isBack
-                    + " forwardSince=" + forwardClicksSinceShow
-                    + " backSince=" + backClicksSinceShow);
+            // Keep skipsLeft=0 so next click retries show immediately
+            AdUtils.logD("FullScreen miss — retry next click isBack=" + isBack
+                    + " forwardSkipsLeft=" + forwardSkipsLeft
+                    + " backSkipsLeft=" + backSkipsLeft);
             runSafe(onComplete);
         };
 
