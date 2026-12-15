@@ -335,14 +335,14 @@ public final class NativeAdManager {
         int code = chain.get(index);
         if (code == 1 || code == 2) {
             String unitId;
-            // Shared preloadnativeads IDs + rotating index for big & small; else static / tag units
+            // PHP preloadnativeads when set; else PHP single/tag unit keys for this code
             if (!isPostCallPlacement
                     && ParallelPriorityPreloadNativeManager.hasPreloadNativeAdsArray(activity)) {
                 unitId = ParallelPriorityPreloadNativeManager.takeNextLiveUnitId(activity);
             } else {
                 unitId = resolveNativeUnitId(activity, code == 1, isBig, isPostCallPlacement, screenTag);
             }
-            // Show-rate: preload array miss / invalid → fall back to static / tag unit
+            // Preload cursor miss / invalid → same PHP single/tag keys (never invent non-PHP IDs)
             if (!SessionManager.isValidUnitId(unitId)) {
                 unitId = resolveNativeUnitId(activity, code == 1, isBig, isPostCallPlacement, screenTag);
             }
@@ -467,8 +467,8 @@ public final class NativeAdManager {
     }
 
     /**
-     * Each reels ad page advances primary (incl. Qureka/4 when creatives exist),
-     * then fail waterfall, then hard append 1→2→3→4→5 so the page still fills.
+     * Each reels ad page: primary rotate turn, then only {@code bigNativeFailPriority}.
+     * No hard append of other codes — empty fail → hide slot (same as other natives).
      */
     private static List<Integer> buildReelsNativeShowChain(Context context) {
         ArrayList<Integer> primary = new ArrayList<>(
@@ -488,8 +488,8 @@ public final class NativeAdManager {
                 chain.add(fail);
             }
         }
-        AdUtils.logD("Reels native turn=" + turn + " chain=" + ensureReelsMaxFillChain(chain));
-        return ensureReelsMaxFillChain(chain);
+        AdUtils.logD("Reels native turn=" + turn + " chain=" + chain);
+        return Collections.unmodifiableList(chain);
     }
 
     private static boolean hasQurekaOrAffiliateCreative(Context context) {
@@ -506,24 +506,6 @@ public final class NativeAdManager {
         return !TextUtils.isEmpty(link);
     }
 
-    /** Reels pages must fill: keep rotate order, then append any missing of 1→2→3→4→5 (MREC last). */
-    private static List<Integer> ensureReelsMaxFillChain(List<Integer> chain) {
-        ArrayList<Integer> out = new ArrayList<>();
-        if (chain != null) {
-            for (Integer code : chain) {
-                if (code != null && !out.contains(code)) {
-                    out.add(code);
-                }
-            }
-        }
-        for (int code : new int[]{1, 2, 3, 4, 5}) {
-            if (!out.contains(code)) {
-                out.add(code);
-            }
-        }
-        return Collections.unmodifiableList(out);
-    }
-
     private static String resolveNativeUnitId(
             Context context,
             boolean isAdMob,
@@ -538,6 +520,7 @@ public final class NativeAdManager {
             return SessionManager.resolveAdUnitForTag(context, key, screenTag);
         }
         if (isBig) {
+            // Prefer screen-tagged big key from PHP; else PHP admobnative/adxnative (same format family)
             String bigTagPrefix = isAdMob ? "admobbignative" : "adxbignative";
             String fromBigTag = SessionManager.resolveAdUnitForTag(context, bigTagPrefix, screenTag);
             if (SessionManager.isValidUnitId(fromBigTag)) {

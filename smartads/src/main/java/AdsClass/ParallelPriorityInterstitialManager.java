@@ -22,7 +22,7 @@ import Models.PreloadedAdWrapper;
 
 /**
  * Preloads interstitial units for fullscreen code {@code 1}.
- * Units: {@code preLoadInterAdUnits} if set, else admob/adx/fb interstitial IDs.
+ * Units: only PHP {@code preLoadInterAdUnits} (empty → no preload).
  */
 public final class ParallelPriorityInterstitialManager extends ParallelAdLoaderBase<InterstitialAd> {
 
@@ -71,23 +71,14 @@ public final class ParallelPriorityInterstitialManager extends ParallelAdLoaderB
         mgr.fillQueue();
     }
 
+    /** Only {@code preLoadInterAdUnits} from PHP — no stitch from single inter keys. */
     static List<AdUnitEcpmItem> resolveUnits(Context context) {
         List<AdUnitEcpmItem> fromList = SessionManager.getEcpmItems(
                 context, SessionManager.KEY_PRELOAD_INTER_AD_UNITS);
-        if (fromList != null && !fromList.isEmpty()) {
-            return fromList;
+        if (fromList == null || fromList.isEmpty()) {
+            return new ArrayList<>();
         }
-        List<AdUnitEcpmItem> fallback = new ArrayList<>();
-        addUnit(fallback, SessionManager.getString(context, SessionManager.KEY_ADMOB_INTER, ""), 3.0, 0);
-        addUnit(fallback, SessionManager.getString(context, SessionManager.KEY_ADX_INTER, ""), 2.0, 1);
-        addUnit(fallback, SessionManager.getString(context, SessionManager.KEY_FB_INTER, ""), 1.0, 2);
-        return fallback;
-    }
-
-    private static void addUnit(List<AdUnitEcpmItem> out, String id, double ecpm, int order) {
-        if (SessionManager.isValidUnitId(id)) {
-            out.add(new AdUnitEcpmItem(id.trim(), ecpm, order));
-        }
+        return fromList;
     }
 
     @Override

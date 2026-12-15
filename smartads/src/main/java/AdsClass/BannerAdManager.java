@@ -206,10 +206,7 @@ public final class BannerAdManager {
                         : SessionManager.KEY_ADX_BANNER;
             }
             String unitId = SessionManager.resolveAdUnitForTag(activity, baseKey, screenTag);
-            if (!SessionManager.isValidUnitId(unitId) && useAdaptive) {
-                String fallbackKey = (code == 1) ? SessionManager.KEY_ADMOB_BANNER : SessionManager.KEY_ADX_BANNER;
-                unitId = SessionManager.resolveAdUnitForTag(activity, fallbackKey, screenTag);
-            }
+            // PHP key for this code only — no adaptive→banner remapping
             if (!SessionManager.isValidUnitId(unitId)) {
                 tryNextProvider(activity, outerContainer, shimmer, bannerSlot, screenTag,
                         chain, index + 1, explicitSize, useAdaptive, isPostCallPlacement, listener);
@@ -245,7 +242,7 @@ public final class BannerAdManager {
                     () -> tryNextProvider(activity, outerContainer, shimmer, bannerSlot, screenTag,
                             chain, index + 1, explicitSize, useAdaptive, isPostCallPlacement, listener));
         } else if (code == 5 || code == 6) {
-            // 5 = Adaptive banner, 6 = Medium Rectangle (AdMob unit; AdX adaptive as fallback)
+            // 5 = Adaptive (admobadaptivebanner only), 6 = MREC (admobbanner only) — no cross-key
             boolean forceAdaptive = (code == 5);
             AdSize forceSize = (code == 6) ? AdSize.MEDIUM_RECTANGLE : explicitSize;
             String unitId = SessionManager.resolveAdUnitForTag(activity,
@@ -253,14 +250,6 @@ public final class BannerAdManager {
                             ? SessionManager.KEY_ADMOB_ADAPTIVE_BANNER
                             : SessionManager.KEY_ADMOB_BANNER,
                     screenTag);
-            if (!SessionManager.isValidUnitId(unitId) && forceAdaptive) {
-                unitId = SessionManager.resolveAdUnitForTag(
-                        activity, SessionManager.KEY_ADX_ADAPTIVE_BANNER, screenTag);
-            }
-            if (!SessionManager.isValidUnitId(unitId)) {
-                unitId = SessionManager.resolveAdUnitForTag(
-                        activity, SessionManager.KEY_ADMOB_BANNER, screenTag);
-            }
             if (!SessionManager.isValidUnitId(unitId)) {
                 tryNextProvider(activity, outerContainer, shimmer, bannerSlot, screenTag,
                         chain, index + 1, explicitSize, useAdaptive, isPostCallPlacement, listener);

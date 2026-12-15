@@ -22,6 +22,8 @@ public class MyAppApplication extends AppApplicationClass {
                 .setSplashLogoResId(R.mipmap.ic_launcher_round)
                 .setAppDisplayName(getString(R.string.app_name))
                 .setDebugLogging(true)
+                // Sample host + sample PHP units only — production apps must omit this.
+                .setAllowGoogleSampleAdUnits(true)
                 .setOnSplashInitializeComplete(new SmartAdsConfig.OnSplashInitializeComplete() {
                     @Override
                     public void onSplashInitializeComplete(Activity splashActivity, boolean fromCache) {

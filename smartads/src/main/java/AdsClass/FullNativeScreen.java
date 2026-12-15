@@ -75,7 +75,7 @@ public class FullNativeScreen extends AppCompatActivity {
         }
         List<AdUnitEcpmItem> units = ParallelPriorityNativeManager.resolveUnits(activity);
         if (units == null || units.isEmpty()) {
-            AdUtils.logD("FullNative fail: fullnativeads/admobnative empty — NOT showing inter");
+            AdUtils.logD("FullNative fail: fullnativeads empty — skip (no invent from other keys)");
             ParallelPriorityNativeManager.preloadIfConfigured(activity);
             if (onFailed != null) {
                 onFailed.run();

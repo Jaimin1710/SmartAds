@@ -21,7 +21,7 @@ import Models.PreloadedAdWrapper;
 
 /**
  * Preloads full-screen native units (code {@code 3}).
- * Prefers {@code fullnativeads}; else falls back to {@code admobnative}/{@code adxnative}.
+ * Units: only PHP {@code fullnativeads} (empty → no preload / no live invent).
  */
 public final class ParallelPriorityNativeManager extends ParallelAdLoaderBase<NativeAd> {
 
@@ -58,7 +58,7 @@ public final class ParallelPriorityNativeManager extends ParallelAdLoaderBase<Na
         }
         List<AdUnitEcpmItem> units = resolveUnits(appContext);
         if (units.isEmpty()) {
-            AdUtils.logD("FullNative preload skip: fullnativeads + admobnative empty");
+            AdUtils.logD("FullNative preload skip: fullnativeads empty");
             return;
         }
         ParallelPriorityNativeManager mgr = getInstance(appContext);
@@ -70,25 +70,14 @@ public final class ParallelPriorityNativeManager extends ParallelAdLoaderBase<Na
         mgr.fillQueue();
     }
 
-    /** Public for FullNativeScreen live-load path. */
+    /** Public for FullNativeScreen live-load path — PHP {@code fullnativeads} only. */
     public static List<AdUnitEcpmItem> resolveUnits(Context context) {
         List<AdUnitEcpmItem> fromList = SessionManager.getEcpmItems(
                 context, SessionManager.KEY_FULL_NATIVE_ADS);
-        if (fromList != null && !fromList.isEmpty()) {
-            return fromList;
+        if (fromList == null || fromList.isEmpty()) {
+            return new ArrayList<>();
         }
-        List<AdUnitEcpmItem> fallback = new ArrayList<>();
-        addUnit(fallback, SessionManager.getString(context, SessionManager.KEY_ADMOB_NATIVE, ""), 3.0, 0);
-        addUnit(fallback, SessionManager.getString(context, SessionManager.KEY_ADX_NATIVE, ""), 2.0, 1);
-        addUnit(fallback, SessionManager.getString(
-                context, SessionManager.KEY_ADMOB_BIG_NATIVE_LANGUAGE, ""), 1.0, 2);
-        return fallback;
-    }
-
-    private static void addUnit(List<AdUnitEcpmItem> out, String id, double ecpm, int order) {
-        if (SessionManager.isValidUnitId(id)) {
-            out.add(new AdUnitEcpmItem(id.trim(), ecpm, order));
-        }
+        return fromList;
     }
 
     @Override

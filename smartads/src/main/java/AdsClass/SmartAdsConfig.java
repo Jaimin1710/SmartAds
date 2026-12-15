@@ -33,6 +33,12 @@ public final class SmartAdsConfig {
     private volatile int splashLogoResId = 0;
     private volatile String appDisplayName = "";
     private volatile boolean debugLogging = false;
+    /**
+     * When false (default), Google sample publisher units ({@code ca-app-pub-3940256099942544/...})
+     * are treated as invalid so leftover PHP/cache never shows "Test Ad" creatives.
+     * Sample/demo hosts may set true to exercise AdMob test inventory.
+     */
+    private volatile boolean allowGoogleSampleAdUnits = false;
     /** null = use Play Install Referrer; non-null = force this UTM for API test. */
     private volatile String utmDataOverride = null;
     /** App-side: true → if developer options on, force organic API. Not from PHP. */
@@ -194,6 +200,18 @@ public final class SmartAdsConfig {
 
     public boolean isDebugLogging() {
         return debugLogging;
+    }
+
+    /**
+     * Allow Google AdMob sample / demo unit IDs. Default {@code false} for production.
+     */
+    public SmartAdsConfig setAllowGoogleSampleAdUnits(boolean allow) {
+        this.allowGoogleSampleAdUnits = allow;
+        return this;
+    }
+
+    public boolean isAllowGoogleSampleAdUnits() {
+        return allowGoogleSampleAdUnits;
     }
 
     /**

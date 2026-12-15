@@ -118,16 +118,15 @@ $config = [
         // ONLY UninstallSplash: true=Interstitial, false=AppOpen. Retention/Feedback always use uninstall_inter_priority
         'uninstall_interonsplash' => true,
 
-        // ===== Fullscreen PRELOAD pools (instant on click). Empty list → uses single unit IDs below
+        // ===== Fullscreen PRELOAD pools (instant on click). Empty → no preload (no stitch from single IDs)
         'preLoadInterAdUnits' => [],
         'preLoadAppOpenAdUnits' => [],
-        // REQUIRED when fullscreen priority has 3 — preloaded full native
+        // REQUIRED when fullscreen priority has 3 — only these units (empty → format 3 skips)
         // Example: ['ca-app-pub-xxx/yyy|5.0', 'ca-app-pub-xxx/zzz|3.0']
         'fullnativeads' => [
             'ca-app-pub-3940256099942544/2247696110|5.0',
         ],
-        // Shared Big+Small native preload IDs (same list + rotating index).
-        // Empty → static admobnative/adxnative / admobsmallnative via priority
+        // Shared Big+Small native preload IDs. Empty → no native preload (live uses single PHP keys)
         // Example: ['ca-app-pub-xxx/aaa|5.0', 'ca-app-pub-xxx/bbb|3.0']
         'preloadnativeads' => [],
 

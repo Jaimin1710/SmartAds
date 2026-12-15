@@ -164,7 +164,7 @@ public final class AppOpenManager implements Application.ActivityLifecycleCallba
 
     /**
      * 1-by-1: resume1 → onpauseappopen, resume-show2 → onpauseappopen2, then repeat.
-     * Toggle advances every successful pick; invalid unit falls back without skipping rotate.
+     * Only PHP pause units — no fallback to admobappopen/adxappopen.
      */
     private String pickAlternatingUnitId() {
         String unit1 = SessionManager.getString(application, SessionManager.KEY_ON_PAUSE_APP_OPEN, "");
@@ -181,11 +181,7 @@ public final class AppOpenManager implements Application.ActivityLifecycleCallba
         if (SessionManager.isValidUnitId(secondary)) {
             return secondary;
         }
-        String admobFallback = SessionManager.getString(application, SessionManager.KEY_ADMOB_APPOPEN, "");
-        if (SessionManager.isValidUnitId(admobFallback)) {
-            return admobFallback;
-        }
-        return SessionManager.getString(application, SessionManager.KEY_ADX_APPOPEN, "");
+        return "";
     }
 
     private boolean isAdAvailable() {

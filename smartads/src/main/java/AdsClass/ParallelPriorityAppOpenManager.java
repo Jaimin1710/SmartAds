@@ -21,7 +21,7 @@ import Models.PreloadedAdWrapper;
 
 /**
  * Preloads AppOpen units for fullscreen code {@code 2}.
- * Units: {@code preLoadAppOpenAdUnits} if set, else admob/adx appopen IDs.
+ * Units: only PHP {@code preLoadAppOpenAdUnits} (empty → no preload).
  */
 public final class ParallelPriorityAppOpenManager extends ParallelAdLoaderBase<AppOpenAd> {
 
@@ -70,22 +70,14 @@ public final class ParallelPriorityAppOpenManager extends ParallelAdLoaderBase<A
         mgr.fillQueue();
     }
 
+    /** Only {@code preLoadAppOpenAdUnits} from PHP — no stitch from single appopen keys. */
     static List<AdUnitEcpmItem> resolveUnits(Context context) {
         List<AdUnitEcpmItem> fromList = SessionManager.getEcpmItems(
                 context, SessionManager.KEY_PRELOAD_APPOPEN_AD_UNITS);
-        if (fromList != null && !fromList.isEmpty()) {
-            return fromList;
+        if (fromList == null || fromList.isEmpty()) {
+            return new ArrayList<>();
         }
-        List<AdUnitEcpmItem> fallback = new ArrayList<>();
-        addUnit(fallback, SessionManager.getString(context, SessionManager.KEY_ADMOB_APPOPEN, ""), 3.0, 0);
-        addUnit(fallback, SessionManager.getString(context, SessionManager.KEY_ADX_APPOPEN, ""), 2.0, 1);
-        return fallback;
-    }
-
-    private static void addUnit(List<AdUnitEcpmItem> out, String id, double ecpm, int order) {
-        if (SessionManager.isValidUnitId(id)) {
-            out.add(new AdUnitEcpmItem(id.trim(), ecpm, order));
-        }
+        return fromList;
     }
 
     @Override

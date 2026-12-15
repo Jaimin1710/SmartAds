@@ -15,11 +15,7 @@ import Models.PreloadedAdWrapper;
 
 /**
  * Shared Big + Small native preload pool.
- * <ul>
- *   <li>IDs from {@code preloadnativeads} when non-empty</li>
- *   <li>Else static {@code admobnative}/{@code adxnative} per {@code bigNativePriority} (1 / 2)</li>
- *   <li>Same unit list + rotating index for big, small, uninstall, RecyclerView</li>
- * </ul>
+ * Units: only PHP {@code preloadnativeads} (empty → no preload; live show uses its own PHP keys).
  */
 public final class ParallelPriorityPreloadNativeManager extends ParallelAdLoaderBase<NativeAd> {
 
@@ -63,7 +59,7 @@ public final class ParallelPriorityPreloadNativeManager extends ParallelAdLoader
         }
         List<AdUnitEcpmItem> units = resolveUnits(app);
         if (units.isEmpty()) {
-            AdUtils.logD("Native preload skip: preloadnativeads + static native empty");
+            AdUtils.logD("Native preload skip: preloadnativeads empty");
             return;
         }
         ParallelPriorityPreloadNativeManager mgr = getInstance(app);
@@ -75,40 +71,14 @@ public final class ParallelPriorityPreloadNativeManager extends ParallelAdLoader
         mgr.fillQueue();
     }
 
-    /**
-     * {@code preloadnativeads} first; else static IDs for codes in {@code bigNativePriority}.
-     */
+    /** Only {@code preloadnativeads} from PHP — never invent from admobnative/adxnative. */
     public static List<AdUnitEcpmItem> resolveUnits(Context context) {
         List<AdUnitEcpmItem> fromList = SessionManager.getEcpmItems(
                 context, SessionManager.KEY_PRELOAD_NATIVE_ADS);
-        if (fromList != null && !fromList.isEmpty()) {
-            return fromList;
+        if (fromList == null || fromList.isEmpty()) {
+            return new ArrayList<>();
         }
-        List<AdUnitEcpmItem> fallback = new ArrayList<>();
-        List<Integer> priorities = SessionManager.getIntList(
-                context, SessionManager.KEY_BIG_NATIVE_PRIORITY);
-        if (priorities == null || priorities.isEmpty()) {
-            priorities = new ArrayList<>();
-            priorities.add(1);
-            priorities.add(2);
-        }
-        int order = 0;
-        for (int code : priorities) {
-            if (code == 1) {
-                addUnit(fallback, SessionManager.getString(
-                        context, SessionManager.KEY_ADMOB_NATIVE, ""), 3.0, order++);
-            } else if (code == 2) {
-                addUnit(fallback, SessionManager.getString(
-                        context, SessionManager.KEY_ADX_NATIVE, ""), 2.0, order++);
-            }
-        }
-        return fallback;
-    }
-
-    private static void addUnit(List<AdUnitEcpmItem> out, String id, double ecpm, int order) {
-        if (SessionManager.isValidUnitId(id)) {
-            out.add(new AdUnitEcpmItem(id.trim(), ecpm, order));
-        }
+        return fromList;
     }
 
     static boolean priorityWantsGoogle(Context context) {

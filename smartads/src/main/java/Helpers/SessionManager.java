@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import AdsClass.SmartAdsConfig;
 import Models.AdUnitEcpmItem;
 import Models.AdsConfigModel;
 
@@ -409,15 +410,26 @@ public final class SessionManager {
         return isValidUnitId(base) ? base : "";
     }
 
+    /** Google AdMob sample / demo publisher — blocked unless host opts in. */
+    private static final String GOOGLE_SAMPLE_PUBLISHER = "ca-app-pub-3940256099942544";
+
     public static boolean isValidUnitId(String value) {
         if (value == null) {
             return false;
         }
         String trimmed = value.trim();
-        return !trimmed.isEmpty()
-                && !"0".equals(trimmed)
-                && !"false".equalsIgnoreCase(trimmed)
-                && !"null".equalsIgnoreCase(trimmed);
+        if (trimmed.isEmpty()
+                || "0".equals(trimmed)
+                || "false".equalsIgnoreCase(trimmed)
+                || "null".equalsIgnoreCase(trimmed)) {
+            return false;
+        }
+        // Reject Google sample units (leftover PHP/cache) unless demo host allows them.
+        if (trimmed.startsWith(GOOGLE_SAMPLE_PUBLISHER)
+                && !SmartAdsConfig.getInstance().isAllowGoogleSampleAdUnits()) {
+            return false;
+        }
+        return true;
     }
 
     public static boolean isScreenBannerEnabled(Context context, String screenTag) {

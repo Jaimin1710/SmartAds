@@ -323,9 +323,9 @@ public final class AdsHandler {
     }
 
     /**
-     * Round-robin primary pick + soft cross-format fallback for max show-rate.
-     * Click N starts at priorities[N % size]; if that format fails, walk the rest of the
-     * list (wrap) until one shows or every format in the list has failed.
+     * STRICT round-robin: click N → ONLY priorities[N % size].
+     * Format miss → continue navigation (no soft cross-format walk).
+     * Within that format, managers still honor their own *FailPriority arrays.
      */
     private static void dispatchFullScreenPriorityList(
             Activity activity,
@@ -342,7 +342,7 @@ public final class AdsHandler {
         };
         Runnable onMiss = () -> {
             // Keep skipsLeft=0 so next click retries show immediately
-            AdUtils.logD("FullScreen miss — retry next click isBack=" + isBack
+            AdUtils.logD("FullScreen miss — continue (no cross-format fallback) isBack=" + isBack
                     + " forwardSkipsLeft=" + forwardSkipsLeft
                     + " backSkipsLeft=" + backSkipsLeft);
             runSafe(onComplete);
@@ -357,42 +357,12 @@ public final class AdsHandler {
 
         int startIndex = rotationCursor % priorities.size();
         rotationCursor = (rotationCursor + 1) % priorities.size();
-        AdUtils.logD("FullScreen rotate+fallback startIndex=" + startIndex
-                + " primary=" + priorities.get(startIndex) + " list=" + priorities);
+        int code = priorities.get(startIndex);
+        AdUtils.logD("FullScreen STRICT rotate index=" + startIndex
+                + " code=" + code + " list=" + priorities);
 
-        tryFullScreenFromOffset(activity, priorities, startIndex, 0, onShown, onMiss);
-    }
-
-    /**
-     * Walk {@code priorities} from {@code startIndex}, trying each format once per click.
-     */
-    private static void tryFullScreenFromOffset(
-            Activity activity,
-            List<Integer> priorities,
-            int startIndex,
-            int offset,
-            Runnable onShown,
-            Runnable onMiss
-    ) {
-        if (!AdUtils.isActivityValid(activity)) {
-            runSafe(onMiss);
-            return;
-        }
-        if (offset >= priorities.size()) {
-            AdUtils.logD("FullScreen all formats failed → done");
-            runSafe(onMiss);
-            return;
-        }
-        int index = (startIndex + offset) % priorities.size();
-        int code = priorities.get(index);
-        AdUtils.logD("FullScreen try offset=" + offset + " index=" + index + " code=" + code);
-        executePriorityCode(
-                activity,
-                code,
-                onShown,
-                () -> tryFullScreenFromOffset(
-                        activity, priorities, startIndex, offset + 1, onShown, onMiss)
-        );
+        // Fail of this format → finish click (do not walk other formats)
+        executePriorityCode(activity, code, onShown, onMiss);
     }
 
     /**
