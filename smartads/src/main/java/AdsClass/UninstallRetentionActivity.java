@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.smartads.sdk.R;
 
 import Helpers.AdUtils;
+import Helpers.UninstallThemeHelper;
 
 /**
  * Retention screen: generic keep-app copy, Try Again / back → host home (Main),
@@ -24,9 +25,11 @@ public class UninstallRetentionActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        UninstallThemeHelper.applyBeforeContent(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_uninstall_retention);
         AdUtils.applyHideNavigationBarKeepStatusBar(this);
+        UninstallThemeHelper.applyStatusBarIcons(this);
 
         FrameLayout nativeContainer = findViewById(R.id.fl_uninstall_retention_native);
         UninstallAdManager.showUninstallBigNative(this, nativeContainer, null);

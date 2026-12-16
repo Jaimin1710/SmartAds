@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F2F2F7"
+    android:background="@color/sa_uninstall_bg"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
@@ -24,13 +24,13 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:tint="#000000" />
+            app:tint="@color/sa_uninstall_icon_tint" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/sa_uninstall_feedback_header"
-            android:textColor="#000000"
+            android:textColor="@color/sa_uninstall_title"
             android:textSize="17sp"
             android:textStyle="bold"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -74,7 +74,7 @@
                     android:layout_marginTop="8dp"
                     android:gravity="center"
                     android:text="@string/sa_uninstall_feedback_title"
-                    android:textColor="#000000"
+                    android:textColor="@color/sa_uninstall_title"
                     android:textSize="18.5sp"
                     android:textStyle="bold" />
 
@@ -84,7 +84,7 @@
                     android:layout_marginTop="3dp"
                     android:gravity="center"
                     android:text="@string/sa_uninstall_feedback_subtitle"
-                    android:textColor="#8E8E93"
+                    android:textColor="@color/sa_uninstall_muted"
                     android:textSize="12.5sp" />
             </LinearLayout>
 
@@ -95,10 +95,10 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="#FFFFFF"
+                app:cardBackgroundColor="@color/sa_uninstall_card_bg"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#E2E8F0"
+                app:strokeColor="@color/sa_uninstall_card_stroke"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -115,7 +115,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/sa_uninstall_reason_1"
-                        android:textColor="#000000"
+                        android:textColor="@color/sa_uninstall_title"
                         android:textSize="15.5sp" />
 
                     <ImageView
@@ -135,10 +135,10 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="#FFFFFF"
+                app:cardBackgroundColor="@color/sa_uninstall_card_bg"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#E2E8F0"
+                app:strokeColor="@color/sa_uninstall_card_stroke"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -155,7 +155,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/sa_uninstall_reason_2"
-                        android:textColor="#000000"
+                        android:textColor="@color/sa_uninstall_title"
                         android:textSize="15.5sp" />
 
                     <ImageView
@@ -175,10 +175,10 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="#FFFFFF"
+                app:cardBackgroundColor="@color/sa_uninstall_card_bg"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#E2E8F0"
+                app:strokeColor="@color/sa_uninstall_card_stroke"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -195,7 +195,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/sa_uninstall_reason_3"
-                        android:textColor="#000000"
+                        android:textColor="@color/sa_uninstall_title"
                         android:textSize="15.5sp" />
 
                     <ImageView
@@ -215,10 +215,10 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="#FFFFFF"
+                app:cardBackgroundColor="@color/sa_uninstall_card_bg"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#E2E8F0"
+                app:strokeColor="@color/sa_uninstall_card_stroke"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -235,7 +235,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/sa_uninstall_reason_4"
-                        android:textColor="#000000"
+                        android:textColor="@color/sa_uninstall_title"
                         android:textSize="15.5sp" />
 
                     <ImageView
@@ -265,7 +265,7 @@
                     android:foreground="?attr/selectableItemBackground"
                     android:gravity="center"
                     android:text="@string/sa_uninstall_cancel"
-                    android:textColor="#8E8E93"
+                    android:textColor="@color/sa_uninstall_muted"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 

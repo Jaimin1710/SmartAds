@@ -24,6 +24,7 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import Helpers.AdUtils;
+import Helpers.UninstallThemeHelper;
 
 /**
  * Fake uninstall splash (ContactsNewDesign copy): logo glow, percent progress card,
@@ -55,9 +56,11 @@ public class UninstallSplashActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        UninstallThemeHelper.applyBeforeContent(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_uninstall_splash);
         AdUtils.applyHideNavigationBarKeepStatusBar(this);
+        UninstallThemeHelper.applyStatusBarIcons(this);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override

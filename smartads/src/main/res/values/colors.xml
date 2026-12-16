@@ -13,4 +13,25 @@
     <color name="sa_splash_subtext">#94A3B8</color>
     <color name="sa_dialog_bg">#FFFFFF</color>
     <color name="sa_overlay_dark">#99000000</color>
+
+    <!-- Uninstall flow (light) — night overrides in values-night -->
+    <color name="sa_uninstall_bg">#F2F2F7</color>
+    <color name="sa_uninstall_bg_splash">#FFFFFF</color>
+    <color name="sa_uninstall_title">#111111</color>
+    <color name="sa_uninstall_body">#757575</color>
+    <color name="sa_uninstall_muted">#8E8E93</color>
+    <color name="sa_uninstall_accent">#1280FF</color>
+    <color name="sa_uninstall_icon_tint">#000000</color>
+    <color name="sa_uninstall_card_bg">#FFFFFF</color>
+    <color name="sa_uninstall_card_stroke">#E2E8F0</color>
+    <color name="sa_uninstall_progress_card_bg">#F5F7FA</color>
+    <color name="sa_uninstall_pill_bg">#E8F1FF</color>
+    <color name="sa_uninstall_btn_secondary_bg">#EEEEEE</color>
+    <color name="sa_uninstall_btn_secondary_text">#555555</color>
+    <color name="sa_uninstall_cancel_bg">#FFFFFF</color>
+    <color name="sa_uninstall_cancel_stroke">#D1D5DB</color>
+    <color name="sa_uninstall_logo_card_bg">#FFFFFF</color>
+    <color name="sa_uninstall_reason_selected_bg">#EAF2FF</color>
+    <color name="sa_uninstall_reason_selected_text">#0B1F3A</color>
+    <color name="sa_uninstall_radio_unselected">#C7CCD4</color>
 </resources>

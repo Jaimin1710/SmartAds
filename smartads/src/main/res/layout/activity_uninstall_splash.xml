@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFFFFF"
+    android:background="@color/sa_uninstall_bg_splash"
     android:fitsSystemWindows="true">
 
     <LinearLayout
@@ -42,7 +42,7 @@
                 android:layout_width="96dp"
                 android:layout_height="96dp"
                 android:layout_gravity="center"
-                app:cardBackgroundColor="#FFFFFF"
+                app:cardBackgroundColor="@color/sa_uninstall_logo_card_bg"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="10dp">
 
@@ -62,7 +62,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:gravity="center"
-            android:textColor="#000000"
+            android:textColor="@color/sa_uninstall_title"
             android:textSize="25sp"
             android:textStyle="bold" />
 
@@ -78,7 +78,7 @@
             android:paddingEnd="14dp"
             android:paddingBottom="4dp"
             android:text="@string/sa_uninstall_splash_tagline"
-            android:textColor="#1280FF"
+            android:textColor="@color/sa_uninstall_accent"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -113,7 +113,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/sa_uninstall_splash_step_1"
-                    android:textColor="#000000"
+                    android:textColor="@color/sa_uninstall_title"
                     android:textSize="13sp" />
 
                 <TextView
@@ -122,7 +122,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:text="8%"
-                    android:textColor="#1280FF"
+                    android:textColor="@color/sa_uninstall_accent"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>

@@ -1,6 +1,5 @@
 package AdsClass;
 
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.widget.FrameLayout;
@@ -10,12 +9,14 @@ import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.material.card.MaterialCardView;
 import com.smartads.sdk.R;
 
 import Helpers.AdUtils;
 import Helpers.UninstallShortcutHelper;
+import Helpers.UninstallThemeHelper;
 
 /**
  * Feedback screen: selectable reason cards, Cancel → home, Uninstall → App Info page.
@@ -31,9 +32,11 @@ public class UninstallFeedbackActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        UninstallThemeHelper.applyBeforeContent(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_uninstall_feedback);
         AdUtils.applyHideNavigationBarKeepStatusBar(this);
+        UninstallThemeHelper.applyStatusBarIcons(this);
 
         FrameLayout nativeContainer = findViewById(R.id.cardUninstallFeedbackNativeAd);
         UninstallAdManager.showUninstallBigNative(this, nativeContainer, null);
@@ -106,12 +109,12 @@ public class UninstallFeedbackActivity extends AppCompatActivity {
         int strokeDefault = Math.max(1, Math.round(1f * density));
         int strokeSelected = Math.max(2, Math.round(1.6f * density));
 
-        int selectedBg = Color.parseColor("#EAF2FF");
-        int defaultBg = Color.WHITE;
-        int selectedStroke = Color.parseColor("#1280FF");
-        int defaultStroke = Color.parseColor("#E2E8F0");
-        int selectedText = Color.parseColor("#0B1F3A");
-        int defaultText = Color.BLACK;
+        int selectedBg = ContextCompat.getColor(this, R.color.sa_uninstall_reason_selected_bg);
+        int defaultBg = ContextCompat.getColor(this, R.color.sa_uninstall_card_bg);
+        int selectedStroke = ContextCompat.getColor(this, R.color.sa_uninstall_accent);
+        int defaultStroke = ContextCompat.getColor(this, R.color.sa_uninstall_card_stroke);
+        int selectedText = ContextCompat.getColor(this, R.color.sa_uninstall_reason_selected_text);
+        int defaultText = ContextCompat.getColor(this, R.color.sa_uninstall_title);
 
         for (int i = 0; i < optionCards.length; i++) {
             boolean isSelected = (i == selectedIndex);

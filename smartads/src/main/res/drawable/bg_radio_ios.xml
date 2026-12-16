@@ -4,8 +4,12 @@
         <layer-list>
             <item>
                 <shape android:shape="oval">
-                    <size android:width="22dp" android:height="22dp" />
-                    <stroke android:width="2dp" android:color="#1280FF" />
+                    <size
+                        android:width="22dp"
+                        android:height="22dp" />
+                    <stroke
+                        android:width="2dp"
+                        android:color="@color/sa_uninstall_accent" />
                     <solid android:color="#00000000" />
                 </shape>
             </item>
@@ -15,15 +19,19 @@
                 android:right="5dp"
                 android:top="5dp">
                 <shape android:shape="oval">
-                    <solid android:color="#1280FF" />
+                    <solid android:color="@color/sa_uninstall_accent" />
                 </shape>
             </item>
         </layer-list>
     </item>
     <item>
         <shape android:shape="oval">
-            <size android:width="22dp" android:height="22dp" />
-            <stroke android:width="2dp" android:color="#C7CCD4" />
+            <size
+                android:width="22dp"
+                android:height="22dp" />
+            <stroke
+                android:width="2dp"
+                android:color="@color/sa_uninstall_radio_unselected" />
             <solid android:color="#00000000" />
         </shape>
     </item>

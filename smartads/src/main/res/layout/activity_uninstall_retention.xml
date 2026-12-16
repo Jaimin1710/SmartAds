@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F2F2F7"
+    android:background="@color/sa_uninstall_bg"
     android:fitsSystemWindows="true">
 
     <ImageView
@@ -18,7 +18,7 @@
         android:src="@drawable/ic_uninstall_back"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:tint="#000000" />
+        app:tint="@color/sa_uninstall_icon_tint" />
 
     <LinearLayout
         android:id="@+id/ll_uninstall_retention_content"
@@ -45,7 +45,7 @@
             android:gravity="center"
             android:lineSpacingExtra="2dp"
             android:text="@string/sa_uninstall_retention_title"
-            android:textColor="#111111"
+            android:textColor="@color/sa_uninstall_title"
             android:textSize="22sp"
             android:textStyle="bold" />
 
@@ -57,7 +57,7 @@
             android:gravity="center"
             android:lineSpacingExtra="2dp"
             android:text="@string/sa_uninstall_retention_message"
-            android:textColor="#757575"
+            android:textColor="@color/sa_uninstall_body"
             android:textSize="14sp" />
 
         <Space
@@ -84,7 +84,7 @@
             android:background="@drawable/bg_uninstall_btn_grey"
             android:gravity="center"
             android:text="@string/sa_uninstall_still"
-            android:textColor="#555555"
+            android:textColor="@color/sa_uninstall_btn_secondary_text"
             android:textSize="15sp"
             android:textStyle="bold" />
 
