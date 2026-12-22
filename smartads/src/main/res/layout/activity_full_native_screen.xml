@@ -16,18 +16,31 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <FrameLayout
+        <LinearLayout
             android:id="@+id/full_native_card_bg"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#0B0B0F">
+            android:background="#0B0B0F"
+            android:orientation="vertical">
 
-            <!-- Full-bleed media hero (sheet overlays bottom) -->
+            <!-- Media stage above bottom conversion sheet (never obscured by sheet) -->
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="#1A1A1F">
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="#0B0B0F">
 
+                <!-- Subtle ambient backdrop for landscape creatives (not an ad asset view) -->
+                <ImageView
+                    android:id="@+id/full_ad_ambient_bg"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:alpha="0.22"
+                    android:contentDescription="@null"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone" />
+
+                <!-- Google MediaView: ALWAYS VISIBLE (or INVISIBLE in isntvimg, NEVER GONE) -->
                 <com.google.android.gms.ads.nativead.MediaView
                     android:id="@+id/full_ad_media"
                     android:layout_width="match_parent"
@@ -40,13 +53,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:contentDescription="@null"
-                    android:scaleType="centerCrop"
+                    android:scaleType="fitCenter"
                     android:visibility="invisible" />
 
-                <!-- Depth fade into bottom sheet -->
+                <!-- Soft depth fade into bottom sheet -->
                 <View
                     android:layout_width="match_parent"
-                    android:layout_height="140dp"
+                    android:layout_height="48dp"
                     android:layout_gravity="bottom"
                     android:background="@drawable/bg_full_native_scrim" />
             </FrameLayout>
@@ -56,7 +69,6 @@
                 android:id="@+id/full_ad_bottom"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="bottom"
                 android:background="@drawable/bg_full_native_sheet"
                 android:elevation="16dp"
                 android:orientation="vertical"
@@ -160,7 +172,7 @@
                     android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
-        </FrameLayout>
+        </LinearLayout>
     </com.google.android.gms.ads.nativead.NativeAdView>
 
     <!-- Close control — top end, clear of media CTR -->

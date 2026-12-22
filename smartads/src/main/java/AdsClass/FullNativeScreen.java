@@ -3,6 +3,7 @@ package AdsClass;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.CountDownTimer;
@@ -19,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 
 import com.bumptech.glide.Glide;
+import com.google.android.gms.ads.MediaContent;
 import com.google.android.gms.ads.nativead.MediaView;
 import com.google.android.gms.ads.nativead.NativeAd;
 import com.google.android.gms.ads.nativead.NativeAdView;
@@ -160,6 +162,7 @@ public class FullNativeScreen extends AppCompatActivity {
         View bottomStrip = findViewById(R.id.full_ad_bottom);
         NativeAdView adView = findViewById(R.id.full_native_ad_view);
         MediaView mediaView = findViewById(R.id.full_ad_media);
+        ImageView ambientBg = findViewById(R.id.full_ad_ambient_bg);
         ImageView customImage = findViewById(R.id.full_ad_custom_image);
         ImageView iconView = findViewById(R.id.full_ad_app_icon);
         TextView headlineView = findViewById(R.id.full_ad_headline);
@@ -168,7 +171,7 @@ public class FullNativeScreen extends AppCompatActivity {
         TextView tvPrompt = findViewById(R.id.tv_nt_prompt);
 
         populateNativeAdView(
-                nativeAd, adView, mediaView, customImage, iconView, headlineView, bodyView, ctaButton);
+                nativeAd, adView, mediaView, ambientBg, customImage, iconView, headlineView, bodyView, ctaButton);
         applyBigNativeColors(root, cardBg, bottomStrip, headlineView, bodyView, ctaButton);
 
         boolean showNtPrompt = SessionManager.getBoolean(this, SessionManager.KEY_NT_DIALOG, false);
@@ -196,6 +199,7 @@ public class FullNativeScreen extends AppCompatActivity {
             NativeAd ad,
             NativeAdView adView,
             MediaView mediaView,
+            ImageView ambientBg,
             ImageView customImage,
             ImageView iconView,
             TextView headlineView,
@@ -209,10 +213,13 @@ public class FullNativeScreen extends AppCompatActivity {
 
         headlineView.setText(ad.getHeadline() != null ? ad.getHeadline() : "");
 
-        // SAX FullNativeScreen: isntvimg → custom Glide image, MediaView INVISIBLE (not GONE)
+        // SAX FullNativeScreen: isntvimg → custom Glide image, MediaView INVISIBLE (never GONE)
         boolean isNtvImg = SessionManager.getBoolean(this, SessionManager.KEY_IS_NTV_IMG, false);
         String customUrl = isNtvImg ? NativeAdManager.takeNextNtvImageUrl(this) : "";
         if (isNtvImg && customImage != null && mediaView != null) {
+            if (ambientBg != null) {
+                ambientBg.setVisibility(View.GONE);
+            }
             customImage.setVisibility(View.VISIBLE);
             mediaView.setVisibility(View.INVISIBLE);
             if (!isDestroyed() && !isFinishing() && !TextUtils.isEmpty(customUrl)) {
@@ -224,8 +231,27 @@ public class FullNativeScreen extends AppCompatActivity {
             }
             mediaView.setVisibility(View.VISIBLE);
             adView.setMediaView(mediaView);
-            if (ad.getMediaContent() != null) {
-                mediaView.setMediaContent(ad.getMediaContent());
+            MediaContent mediaContent = ad.getMediaContent();
+            if (mediaContent != null) {
+                float aspect = mediaContent.getAspectRatio();
+                boolean isPortrait = aspect > 0f && aspect < 0.85f;
+                // Landscape / square creatives: FIT_CENTER avoids 3x-4x zoom blur & cropping
+                mediaView.setImageScaleType(
+                        isPortrait ? ImageView.ScaleType.CENTER_CROP : ImageView.ScaleType.FIT_CENTER);
+                mediaView.setMediaContent(mediaContent);
+                if (!isPortrait && ambientBg != null && mediaContent.getMainImage() != null) {
+                    Drawable.ConstantState cs = mediaContent.getMainImage().getConstantState();
+                    if (cs != null) {
+                        ambientBg.setImageDrawable(cs.newDrawable(getResources()).mutate());
+                        ambientBg.setVisibility(View.VISIBLE);
+                    } else {
+                        ambientBg.setVisibility(View.GONE);
+                    }
+                } else if (ambientBg != null) {
+                    ambientBg.setVisibility(View.GONE);
+                }
+            } else if (ambientBg != null) {
+                ambientBg.setVisibility(View.GONE);
             }
         }
 
