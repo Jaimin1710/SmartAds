@@ -247,13 +247,23 @@ public class SplashActivity extends AppCompatActivity {
     }
 
     protected void InitDataAfter() {
-        Context appContext = getApplicationContext();
-        AppApplicationClass.initCoreManagers(appContext);
-        AppApplicationClass.initFacebookSdkFromCachedJson(appContext);
-        // KEEP — do not reset worker countdown on every splash/cache open
-        AdConfigWorker.scheduleNextSync(appContext, false);
-        FullScreenAdPreloader.preloadAll(appContext);
-        CheckAndShow();
+        ConsentManager.gatherConsent(this, canRequestAds -> {
+            if (!AdUtils.isActivityValid(this)) {
+                return;
+            }
+            Context appContext = getApplicationContext();
+            AppApplicationClass.initCoreManagers(appContext);
+            AppApplicationClass.initFacebookSdkFromCachedJson(appContext);
+            // KEEP — do not reset worker countdown on every splash/cache open
+            AdConfigWorker.scheduleNextSync(appContext, false);
+            if (canRequestAds) {
+                FullScreenAdPreloader.preloadAll(appContext);
+                CheckAndShow();
+            } else {
+                AdUtils.logD("InitDataAfter: UMP canRequestAds=false → IntentAhead");
+                IntentAhead();
+            }
+        });
     }
 
     protected void CheckAndShow() {
